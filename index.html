@@ -112,6 +112,8 @@ canvas{touch-action:none}
 #river .river-controls.crabpot #riverBack{grid-column:1/-1}
 @media(max-width:330px){.map-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.map-spot{min-height:76px}}
 
+/* V1.6 sprite preview */
+.fish-art-preview{width:84px;height:56px;margin:0 auto 8px;display:block;background:#1d3c4e;border:2px solid #6d92a0;image-rendering:pixelated;touch-action:auto}
 </style>
 </head>
 <body>
@@ -128,7 +130,7 @@ canvas{touch-action:none}
   <div id="notice" role="status"></div>
   <div class="modal-backdrop" id="modalWrap" aria-hidden="true">
     <div class="modal" role="dialog" aria-modal="true" aria-labelledby="fishTitle">
-      <h2 id="fishTitle">鱼儿资料</h2>
+      <h2 id="fishTitle">鱼儿资料</h2><canvas id="fishArtPreview" class="fish-art-preview" width="84" height="56" aria-label="鱼种像素外观"></canvas>
       <div class="wide">
         <label>名字</label>
         <div class="name-row">
@@ -223,7 +225,7 @@ canvas{touch-action:none}
   <div id="locationCaption" class="location-caption"></div>
   <div class="river-controls" id="locationControls">
     <div id="catchCard" class="hidden" role="status" aria-live="polite">
-      <h2 id="catchTitle">钓到了小鱼！</h2>
+      <h2 id="catchTitle">钓到了小鱼！</h2><canvas id="catchArtPreview" class="fish-art-preview" width="84" height="56" aria-label="鱼获像素外观"></canvas>
       <div class="modal-grid">
         <div class="field"><label>品种</label><strong id="catchSpecies"></strong></div>
         <div class="field"><label>稀有度</label><strong id="catchRarity"></strong></div>
@@ -470,6 +472,7 @@ function renderModal(){
   $('fishName').value=f.name||'';
   $('fishGender').textContent=f.gender;
   $('fishSpecies').textContent=speciesOf(f).name;
+  renderSpritePreview('fishArtPreview',f.species);
   $('fishRarity').textContent=speciesOf(f).rarity??'未设定';
   $('fishSize').textContent=lengthLabel(f);
   $('fishPersonality').textContent=f.personality;
@@ -499,39 +502,97 @@ function drawBackground(t){
 }
 function drawBubble(b){pixelRect(b.x,b.y,2,2,'#d7f5ff');pixelRect(b.x+1,b.y+1,1,1,'#9bd1eb');}
 function drawFood(p){pixelRect(p.x,p.y,2,2,'#e2bf6a');pixelRect(p.x+1,p.y,1,1,'#b8883b');}
+
+/* V1.6.0: original animated pixel sprites, with individual species art direction.
+   No external artwork or remote image requests. */
+const spriteMasks={"dart":["........HHHH.......","F.......FBBBHH.....","FF....BBBBBBBBA....","FFF.BBBBBBBBBBBBE..","..FBBBBBBBBBBBBBBA.","..FBBBBBBBBBBBBBDA.","FFF.DDDAAAAAAAA....","FF.....FF..........","F.................."],"silver":[".........F.........","F......FFHHH.......","FF...FBBBBBBBHH....","FFF.BBBBBBBBBBBE...","..FBBBBBBBBBBBBBBA.","..FBBBBBBBBBBBAAA..","FFF.DDAAAAAAAA.....","FF....F..F.........","F.................."],"tuna":["..........F........","F........FFF.......","FF.....FBBBBHH.....","FFF..BBBBBBBBBHH...","..FBBBBBBBBBBBBBE..","...BBBBBBBBBBBBBBA.","..FBBBBBBBBBBBBBA..","FFF..DDAAAAAAAA....","FF......FFFF.......","F........F........."],"bass":[".........FFFFF.....","F.....FFFBBBBBF....","FF...BBBBBBBBBHH...","FFF.BBBBBBBBBBBBBE.","..FBBBBBBBBBBBBBBA.","..FBBBBBBBBBBBBBDD.","FFF.BBBBBAAAAAAAA..","FF...FFBAAFFF......","F.......FFF........"],"carp":["........FFFF.......","F.....FBBBBBF......","FF...BBBBBBBBHH....","FFF.BBBBBBBBBBBH...","..FBBBBBBBBBBBBBE..","..FBBBBBBBBBBBBBBA.","FFF.BBBBBBBBBBBAA..","FF...BBBAAAAAAAA...","F.....FFF..FFF....."],"round":["..........FFF......","F......FFBBBBF.....","FF....BBBBBBBBH....","FFF..BBBBBBBBBBH...","..FBBBBBBBBBBBBBE..","..FBBBBBBBBBBBBBBA.","FFF..BBBBBBBBBBBA..","FF....BBBBBAAAA....","F......FFF.FF......",".........FF........"],"trout":[".........FFF.......","F.......FBBBF......","FF....BBBBBBBBHH...","FFF..BBBBBBBBBBBBE.","..FBBBBBBBBBBBBBBA.","..FBBBBBBBBBBBBBBA.","FFF.DDBAAAAAAAAA...","FF.....FF..FFF.....","F........F........."],"pike":["...........FF......","F.........FBBF.....","FF.....BBBBBBBBH...","FFF..BBBBBBBBBBBBBE","..FBBBBBBBBBBBBBBBA","..FBBBBBBBBBBBAAAA.","FFF.DDAAAAAAAAA....","FF........FF.......","F.................."],"catfish":[".........FFF.......","F.......FBBBF......","FF....BBBBBBBBH....","FFF..BBBBBBBBBBH...","..FBBBBBBBBBBBBBE..","..FBBBBBBBBBBBBBBAA","FFF..BBBBBBBBBBBA..","FF....DDAAAAAAA.F.F","F.......FFF....F..."],"puffer":["........F.F.F......",".......FBBBBBF.....","F.....FBBBBBBBF....","FF...FBBBBBBBBBF...","FFF.FBBBBBBBBBBBE..","..FBBBBBBBBBBBBBBA.","FFF.FBBBBBBBBBBBA..","FF...FBAAAAAAAAF...","F.....FBAAAAAAF....",".......F.F.F......."],"eel":["...............HH..","F.............HBBE.","FF..........BBBBBBA","FFFF......BBBAAAA..","..FBBBBBBBBBA......","....AAAAAAA........",".....FF............"],"cucumber":[".....F..F..F..F....","....BBBBBBBBBBB....","..FBBBBBBBBBBBBBF..",".BBBBBBBBBBBBBBBBB.",".BBBBBBBBBBBBBBBBB.","..DDAAAAAAAAAAAD...","....F.F..F.F......."],"flat":[".........FFFF......","F.....FFFBBBBFFF...","FF..FBBBBBBBBBBBF..","..FBBBBBBBBBBBBHE..","...BBBBBBBBBBBHEE..","..FBBBBBBBBBBBBBA..","FF..FFAAAAAAAAFF...","F.....FFFFFFFF....."],"sturgeon":[".........F.........","F.......FBBF.......","FF...FBBBBBBBF.....","FFF.BBBBBBBBBBBBBH.","..FBBBBBBBBBBBBBBBE","..FBBBBBBBBBBBBBAAA","FFF.DDAAAAAAAAAA...","FF.....F...FFF.....","F.................."],"angler":["...........FF.H....","..........F..H.H...","F......FFFB...H....","FF...BBBBBBBBHH....","FFF.BBBBBBBBBBBH...","..FBBBBBBBBBBBBBE..","..FBBBBBBBBBBBDDAA.","FFF.BBBBBBBBBBDAAA.","FF...DDDAAAAAA.....","F......FFF........."],"lion":["......F.F.F.F......",".....FBFBFBFBF.....","F...FBBBBBBBBBF....","FF.FBBBBBBBBBBBF...","FFFBBBBBBBBBBBBBE..","..FBBBBBBBBBBBBBBA.","FFF.FBBBBBBBBBBBA..","FF...FAAAAAAAAF....","F...F.F.F.F.F......"],"ray":[".........F.........","........FBF........","......FBBBBBF......","....FBBBBBBBBBF....","..FBBBBBBBBBBBBBF..","FBBBBBBBBBBBBBBBE..",".FFFBBBBBBBBBBBBBA.","....FFBBBBBBBAAF...",".......FFFFFF......"],"octopus":[".......HHHHH.......","......HBBBBBH......",".....BBBBBBBBB.....",".....BBBBBBEBB.....",".....BBBBBBEBB.....","....BBBBBBBBBBB....","...BBFBBFBFBFBB....","..BB.BB.B.BB.BB....",".AA..A..A..A..AA..."],"squid":[".............HH....","...........HBBBHH..","......F..BBBBBBBBH.","F.FF.FBBBBBBBBBBBE.","..FFFBBBBBBBBBBBBA.","FFF..FBBBBBBBBBBA..","..FF..FBAAAAAAAA...","F.F.....FFF........"],"blob":["........HHHH.......",".......HBBBBH......",".....BBBBBBBBBH....","....BBBBBBBEBBE....","...BBBBBBBBABBBH...","...BBBBBBBAAABBA...","....DBBBBBBDDDB....",".....DAAAAAAAA.....",".......AAAA........"],"crab":["..HH.........HH....",".HBBH.......HBBH...","..BBF.......FBB....","...F..HHHHH..F.....","...FFBBBBBBBFF.....","....BBBBEBEBB......","...FBBBBBBBBBF.....","..F..AAAAAAA..F....",".F..F.......F..F..."],"lobster":["...............HH..","...F.........HBBH..","..FFF.......FBFF...","..BBBBBBBBBBBFE....","FBBBBBBBBBBBBBBA...","..DDAAAAAAAAAAA....","...F.F.F.F...F.....","..............F...."],"shrimp":[".........HHHH......",".......HHBBBBH.....",".....BBBBBBBBBE....","....BBBBBBBAAAA.F..","....BBBBAA...FFF...",".....BBA.....F.....","......BBBA.........","......FFBAA........",".....FFF..........."],"shell":["........FFF........","......FFBBFF.......",".....FBBBBBBF......","....FBBBBBBBBF.....","...FBBBBBBBBBBF....","...BBBBBBBBBBBB....","....AAAAAAAAAA.....",".....AAAAAAAA......"],"mussel":["............HH.....","..........HBBBH....","........HBBBBBBH...","......BBBBBBBBB....","....BBBBBBBBBBA....","...BBBBBBBBBAA.....","....AAAAAAA........"],"snail":["........HHH........","......HBBBBBH......",".....BBBBBBBBB.....",".....BBBAABBBB.....",".....BBABABBBB.....","......BAABBBBB..FE.","...FFAAAAAAA...FB..","..FBBBBBBBBBBBBBBA.","...AAAAAAAAAAAAAA.."],"periwinkle":["...........H.......","..........HBH......",".........HBBBH.....","........HBBBBBH....",".......BBBBBBBB....","......BBBBBBBBBB...",".....BBBBBBBBBBB...","....AAAAAAAABBBA...",".....AAAAAAAFAA...."]};
+const spriteDesigns=Object.fromEntries([["anchovy","dart","7cbbd4","c2e3ef","548bac","stripe"],["sardine","silver","629ec5","d1e5e6","416da4","stripe"],["sunfish","round","d78a2b","ffd46b","ad5b26","sun"],["perch","bass","9caa48","d8d68b","65742e","bars"],["carp","carp","ad874a","e9bf72","956137","scales"],["trout","trout","dca554","f4c477","b9554e","rainbow"],["salmon","trout","d97978","fbc4a8","a54053","spots"],["bass","bass","668a2f","c4ce71","415b2c","stripe"],["catfish","catfish","6b6c6e","b4afa1","474554","mottled"],["pike","pike","9ca057","d9d6a0","677644","spots"],["eel","eel","d9b337","f2da72","a57521","stripe"],["puffer","puffer","c6b246","efe3a0","9e8d2e","spots"],["tuna","tuna","4e91bc","b7d8e0","285888","stripe"],["bream","round","9b723d","d7bf81","80562e","scales"],["smallmouth_bass","bass","a47b44","e2c18a","755237","bars"],["walleye","pike","a7a053","ece0a5","696535","mottled"],["red_mullet","dart","d47a6f","ffc9a0","b44548","stripe"],["herring","silver","879cc1","d6dcef","5f679c","stripe"],["octopus","octopus","c77937","edb76b","924d2a","spots"],["red_snapper","carp","d96a63","ffc2ac","a13c46","scales"],["squid","squid","d6c3a1","f8e4c5","a68b75","spots"],["sea_cucumber","cucumber","e9c336","ffe46c","ad8b24","bumps"],["super_cucumber","cucumber","9859d4","d69ef4","6537a7","bumps"],["ghostfish","silver","d7d8ba","fff6d5","a7b4b2","ghost"],["stonefish","round","897a55","c6aa78","5f5548","mottled"],["crimsonfish","tuna","ba4d55","fca09a","8f334d","flare"],["angler","angler","b7aa3b","f7db73","77742c","spots"],["ice_pip","dart","9ed8f2","e5faff","4b90c6","ice"],["lava_eel","eel","db6632","ffd25b","ae3723","flare"],["legend","tuna","4c9a3f","d3d86c","246c31","legend"],["sandfish","flat","e2b777","ffe0a0","b88049","spots"],["scorpion_carp","carp","ba9254","ffcf89","9c593b","spines"],["flounder","flat","b49465","eed6a0","a16d48","mottled"],["midnight_carp","carp","7250a9","c7a5e6","493278","scales"],["sturgeon","sturgeon","87a4a5","d6d6bf","526f76","armor"],["tiger_trout","trout","b28847","f3cb7f","86512d","tiger"],["bullhead","catfish","8f7656","c9b588","5d5140","mottled"],["tilapia","round","719d9c","cce0cc","477a75","bars"],["chub","silver","94b5b2","e4e6c7","658b91","scales"],["dorado","tuna","e9a12c","ffdd6f","ca6828","flare"],["albacore","tuna","5388c6","b6d5e9","3458a3","stripe"],["shad","silver","658fa8","c5dce5","3e708c","spots"],["lingcod","pike","6d9681","c9c99a","486c58","mottled"],["halibut","flat","777c66","c5bf9b","505b4d","spots"],["woodskip","bass","83a246","c5db8a","426a37","bars"],["void_salmon","trout","57446d","cf77c7","372944","void"],["slimejack","puffer","51aa46","bcf065","268130","bumps"],["stingray","ray","956a43","e0b47d","694a37","spots"],["lionfish","lion","d57f4b","fff0bf","a64c37","tiger"],["blue_discus","round","51b5d7","b8eff3","2a7cb2","discus"],["midnight_squid","squid","5459ad","a5c1f7","343c8f","void"],["spook_fish","round","69b9db","caf4f6","397daf","ghost"],["blobfish","blob","e6b4bb","ffe4d7","b47d8c","blob"],["mutant_carp","carp","669b3e","d0df53","3c752d","mutant"],["glacierfish","pike","72c7e1","daf7ff","377cae","ice"],["ms_angler","angler","c7ae54","fce6a0","8f803b","flare"],["son_of_crimsonfish","trout","d84f58","fbb7a0","993343","flare"],["glacierfish_jr","dart","8cdbef","e9fbff","5299ca","ice"],["legend_ii","tuna","76ad55","e4e87e","397c40","legend"],["radioactive_carp","carp","76d743","e3ff69","379f3a","mutant"],["goby","catfish","bb9350","e6d5a0","78603d","bars"],["lobster","lobster","ba542f","ed9460","85382c","armor"],["crayfish","lobster","d3673b","f8b284","9d422e","bars"],["crab","crab","cc713f","f2b47b","913f31","spots"],["cockle","shell","c8d2d7","fff4de","7798ad","ridges"],["mussel","mussel","496c8c","97bed1","30495f","stripe"],["shrimp","shrimp","da8a9c","ffe1d3","a84f68","armor"],["snail","snail","69a64b","d2db77","427b3e","spiral"],["periwinkle","periwinkle","679a88","c1d9b2","3d6c68","ridges"],["oyster","shell","9a9d96","dfe5d9","676d6a","mottled"],["clam","shell","a2c8ce","e9f5e9","668e9c","ridges"]].map(([id,form,body,accent,fin,pattern])=>[id,{form,body:'#'+body,accent:'#'+accent,fin:'#'+fin,pattern}]));
+const spriteCache=new Map();
+function mixColor(a,b,p){
+ const x=parseInt(a.slice(1),16),y=parseInt(b.slice(1),16);
+ return '#'+[16,8,0].map(n=>Math.round(((x>>n)&255)*(1-p)+((y>>n)&255)*p).toString(16).padStart(2,'0')).join('');
+}
+function spritePattern(pattern,x,y,w,h,seed){
+ switch(pattern){
+ case 'stripe':return y===Math.floor(h*.55);
+ case 'bars':return (x+1)%4===0&&y>1&&y<h-1;
+ case 'tiger':return (x+Math.floor(y/2))%4===0;
+ case 'rainbow':return y===Math.floor(h*.55);
+ case 'spots':return (x*11+y*7+seed)%13<2;
+ case 'scales':return (x+2*y+seed)%6===0;
+ case 'mottled':return (x*7+y*3+Math.floor(x/3)+seed)%11<3;
+ case 'sun':return (x===Math.floor(w*.68)&&y>=Math.floor(h*.3)&&y<=Math.floor(h*.62))||(x+2*y)%9===0;
+ case 'bumps':return (x*3+y*7+seed)%10<3;
+ case 'ghost':return (x+y)%5===0;
+ case 'flare':return (x+2*y+seed)%5===0||y===Math.floor(h*.55);
+ case 'ice':return (x+y*2)%5===0||y===2;
+ case 'legend':return y===Math.floor(h*.5)||(x*3+y*5)%9<2;
+ case 'mutant':return (x*7+y*5+seed)%9<3;
+ case 'spines':return x%3===0;
+ case 'armor':return x%3===0&&y<Math.floor(h*.7);
+ case 'void':return (x*3+y*5+seed)%10===0;
+ case 'discus':return (x+Math.floor(y/3))%3===0;
+ case 'blob':return false;
+ case 'ridges':return (x+Math.floor(y/2))%3===0;
+ case 'spiral':return (x+y)%5===0;
+ default:return false;
+ }
+}
+function makeSprite(id,phase){
+ const design=spriteDesigns[id]||spriteDesigns.anchovy;
+ const rows=spriteMasks[design.form],w=Math.max(...rows.map(r=>r.length)),h=rows.length;
+ const width=w+4,height=h+4,grid=Array.from({length:height},()=>Array(width).fill(null));
+ const seed=hashFish(id)%97;
+ const ink=mixColor(design.fin,'#182235',.66),shade=mixColor(design.body,ink,.30),light=mixColor(design.body,design.accent,.65),finLight=mixColor(design.fin,design.accent,.38);
+ const mark=['rainbow','flare','ice','legend','mutant','ghost','void','sun','bumps','discus'].includes(design.pattern)?design.accent:shade;
+ const tailForms=['dart','silver','tuna','bass','carp','round','trout','pike','catfish','puffer','eel','flat','sturgeon','angler','lion'];
+ for(let y=0;y<h;y++)for(let x=0;x<rows[y].length;x++){
+   const ch=rows[y][x];if(ch==='.')continue;
+   let yy=y+2,xx=x+2;
+   if(phase&&tailForms.includes(design.form)&&x<3)yy+=x===0?1:0;
+   if(phase&&['octopus','crab','lobster','shrimp','squid'].includes(design.form)&&y>=h-2&&x%3===0)yy+=1;
+   let color=({H:light,B:design.body,A:design.accent,D:shade,F:finLight,E:ink})[ch]||design.body;
+   if(ch==='B'){
+     if(y>h*.66)color=mixColor(design.body,design.accent,.35);
+     if(spritePattern(design.pattern,x,y,w,h,seed))color=mark;
+   }
+   grid[yy][xx]=color;
+ }
+ // One-pixel outline gives readable silhouettes against the aquarium.
+ const sprite=document.createElement('canvas');sprite.width=width;sprite.height=height;
+ const sc=sprite.getContext('2d');sc.imageSmoothingEnabled=false;
+ sc.fillStyle=ink;
+ for(let y=1;y<height-1;y++)for(let x=1;x<width-1;x++)if(grid[y][x])for(const [dx,dy] of [[-1,0],[1,0],[0,-1],[0,1]])if(!grid[y+dy][x+dx])sc.fillRect(x+dx,y+dy,1,1);
+ for(let y=0;y<height;y++)for(let x=0;x<width;x++)if(grid[y][x]){sc.fillStyle=grid[y][x];sc.fillRect(x,y,1,1);}
+ return sprite;
+}
+function fishSprite(id,phase=0){
+ const cacheKey=id+':'+phase;
+ if(!spriteCache.has(cacheKey))spriteCache.set(cacheKey,makeSprite(id,phase));
+ return spriteCache.get(cacheKey);
+}
 function fishDimensions(f){
-  const shape=speciesOf(f).shape;
-  const lengthFactor=Math.max(.78,Math.min(1.35,.85+Math.sqrt(lengthMeters(f))*.45));
-  let w=8+f.size*2,h=4+f.size;
-  if(['slim','long','eel'].includes(shape)){w+=shape==='eel'?5:3;h-=shape==='eel'?2:1}
-  if(['round','puffer','carp'].includes(shape)){h+=shape==='puffer'?4:2}
-  return {w:Math.round(w*lengthFactor),h:Math.max(3,Math.round(h*lengthFactor)),tail:3+Math.floor(f.size/2)};
+ const art=fishSprite(f.species);
+ const lengthFactor=Math.max(.85,Math.min(1.25,.94+Math.sqrt(lengthMeters(f))*.35));
+ const w=Math.round((17+(f.size-1)*4)*lengthFactor);
+ return {w,h:Math.max(6,Math.round(w*art.height/art.width)),tail:0};
 }
 function drawFish(df,t){
-  const f=df.record,sp=speciesOf(f),shape=sp.shape,dim=fishDimensions(f),dir=df.vx>=0?1:-1,baseX=px(df.x),baseY=px(df.y);
-  const w=dim.w,h=dim.h,tail=dim.tail,half=Math.floor(w/2),top=-Math.floor(h/2),wag=Math.sin(t*(2+personalityOf(f).speed*4)+df.p)>0?1:0,accent=sp.accent,body=f.c||sp.c;
-  ctx.save();ctx.translate(baseX,baseY);if(dir<0)ctx.scale(-1,1);
-  if(shape==='eel'){
-    for(let i=0;i<w;i++){const y=Math.round(Math.sin(t*(1.5+personalityOf(f).speed*2.5)+i*.5+df.p)*1.5);pixelRect(-half+i,y-1,1,h,body);pixelRect(-half+i,y+h-2,1,1,accent)}
-  }else{
-    pixelRect(-half,top+1,w,h-2,body);
-    pixelRect(-half+2,top,w-4,1,body);
-    pixelRect(-half+2,top+h-1,w-4,1,accent);
-    pixelRect(-half-tail, -2-wag,tail,2,accent);
-    pixelRect(-half-tail, 1+wag,tail,2,accent);
-    pixelRect(-half-tail+1,-1,tail-1,2,body);
-    if(shape!=='slim')pixelRect(-Math.floor(w/4),top-2,Math.max(3,Math.floor(w/3)),2,accent);
-    if(shape==='striped')for(let i=-half+3;i<half-2;i+=3)pixelRect(i,top+1,1,Math.max(2,h-3),accent);
-    if(shape==='trout'){pixelRect(-half+1,0,w-3,1,accent);for(let i=-half+3;i<half-2;i+=3)pixelRect(i,top+1,1,1,'#52615b')}
-    if(shape==='bass')pixelRect(-half+1,0,w-3,1,accent);
-    if(shape==='long'||shape==='puffer')for(let i=-half+2;i<half-2;i+=3)pixelRect(i,top+2,1,1,accent);
-    if(shape==='carp')for(let i=-half+3;i<half-2;i+=3)pixelRect(i,top+2,1,1,accent);
-    if(shape==='catfish'||shape==='carp'){pixelRect(half-1,1,3,1,accent);if(shape==='catfish')pixelRect(half-1,2,4,1,accent)}
-    if(shape==='puffer'){pixelRect(-half+3,top-1,w-6,1,accent);pixelRect(-half+3,top+h,w-6,1,accent);}
-  }
-  pixelRect(half-2,-1,1,1,'#11252f');
-  if(selectedId===f.id){ctx.strokeStyle='#fff6c8';ctx.lineWidth=1;ctx.strokeRect(-half-tail-2,top-4,w+tail+7,h+8);}
-  ctx.restore();
+ const f=df.record,dim=fishDimensions(f),dir=df.vx>=0?1:-1;
+ const phase=Math.floor(t*(2.6+personalityOf(f).speed*3)+df.p)%2;
+ const sprite=fishSprite(f.species,phase);
+ ctx.save();ctx.translate(px(df.x),px(df.y));if(dir<0)ctx.scale(-1,1);
+ ctx.imageSmoothingEnabled=false;
+ ctx.drawImage(sprite,-Math.floor(dim.w/2),-Math.floor(dim.h/2),dim.w,dim.h);
+ if(selectedId===f.id){ctx.strokeStyle='#fff6c8';ctx.lineWidth=1;ctx.strokeRect(-Math.floor(dim.w/2)-1,-Math.floor(dim.h/2)-1,dim.w+2,dim.h+2);}
+ ctx.restore();
+}
+function renderSpritePreview(id,speciesId){
+ const el=$(id);if(!el)return;
+ const sc=el.getContext('2d'),art=fishSprite(speciesId);sc.clearRect(0,0,el.width,el.height);sc.imageSmoothingEnabled=false;
+ const scale=Math.max(1,Math.floor(Math.min(el.width/art.width,el.height/art.height)));
+ const w=art.width*scale,h=art.height*scale;
+ sc.drawImage(art,Math.floor((el.width-w)/2),Math.floor((el.height-h)/2),w,h);
 }
 function fishHit(df,x,y){const d=fishDimensions(df.record),w=Math.ceil(d.w/2)+d.tail+2,h=Math.ceil(d.h/2)+3;return x>=df.x-w&&x<=df.x+w&&y>=df.y-h&&y<=df.y+h;}
 canvas.addEventListener('pointerdown',e=>{
@@ -651,6 +712,7 @@ $('castRod').onclick=()=>{
  save();
  $('catchTitle').textContent=(selectedLocation.id==='crabpot'?'收到了 ':'钓到了 ')+sp.name+'！';
  $('catchSpecies').textContent=sp.name;
+ renderSpritePreview('catchArtPreview',sp.id);
  $('catchRarity').textContent=sp.rarity+' / 100';
  $('catchGender').textContent=fish.gender;
  $('catchPersonality').textContent=fish.personality;
@@ -672,7 +734,7 @@ function loop(ms){
     for(const p of food){const d=Math.hypot(p.x-df.x,p.y-df.y);if(d<best&&mealStatus(f).left>0){best=d;target=p;}}
     if(target){const dx=target.x-df.x,dy=target.y-df.y,len=Math.max(.001,Math.hypot(dx,dy));df.vx=Math.sign(dx)||df.vx;const chaseSpeed=Math.max(11,df.speed*1.55),step=Math.min(len,chaseSpeed*dt);df.x+=dx/len*step;df.y+=dy/len*step;if(best<3+f.size){food.splice(food.indexOf(target),1);if(feedFish(f)){save();if(selectedId===f.id)renderModal();}}}
     else{df.turn-=dt;if(df.turn<=0){df.turn=rand(2,6)*personalityOf(f).turn;df.vx=Math.random()<.5?-1:1;df.vy=rand(-.16,.16);}df.x+=df.vx*df.speed*dt;df.y+=(Math.sin(t*1.5+df.p)*.22+df.vy)*df.speed*dt;}
-    const d=fishDimensions(f),margin=Math.ceil(d.w/2)+d.tail+3;if(df.x<margin){df.x=margin;df.vx=1;}if(df.x>logicalW-margin){df.x=logicalW-margin;df.vx=-1;}if(df.y<10){df.y=10;}if(df.y>logicalH-28){df.y=logicalH-28;}
+    const d=fishDimensions(f),margin=Math.ceil(d.w/2)+d.tail+3;if(df.x<margin){df.x=margin;df.vx=1;}if(df.x>logicalW-margin){df.x=logicalW-margin;df.vx=-1;}const verticalMargin=Math.max(10,Math.ceil(d.h/2)+2);if(df.y<verticalMargin){df.y=verticalMargin;}if(df.y>logicalH-22-verticalMargin){df.y=logicalH-22-verticalMargin;}
   }
   for(const b of bubbles){b.y-=b.v*60*dt;if(b.y<-3){b.y=logicalH-14;b.x=rand(2,logicalW-2);}}
   drawBackground(t);for(const b of bubbles)drawBubble(b);for(const p of food)drawFood(p);for(const df of displayFish)drawFish(df,t);
