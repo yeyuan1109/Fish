@@ -271,6 +271,34 @@ canvas{touch-action:none}
 #pixelMapMarkers .world-pin .pin-label{padding:5px 7px;font-size:12px;border-width:2px}
 #pixelMapMarkers .world-pin.selected .pin-label{outline:2px solid #fff4c4;outline-offset:1px}
 @media(max-width:350px){#pixelMapMarkers .world-pin .pin-label{font-size:11px;padding:4px 5px}}
+
+/* V1.12.0: cast, bite and reel. */
+#river .river-art{position:relative;min-height:120px}
+#river .river-controls.busy .rod-label,#river .river-controls.busy #rodSelect,#river .river-controls.busy #rodHint,#river .river-controls.busy #changeRod,#river .river-controls.busy #riverBack{display:none}
+#river .river-controls.busy .actions{grid-template-columns:1fr}
+#castRod.bite{background:#ffdf78;color:#303b37;border-color:#fff2bf;box-shadow:0 4px 0 #ad7740}
+#reelPanel{position:absolute;z-index:3;inset:8px;max-width:290px;margin:0 auto;display:flex;flex-direction:column;gap:6px;align-items:center;padding:10px;background:#203b49f5;color:#edf7ef;border:3px solid #a0c1c5;box-shadow:4px 4px 0 #10222d;user-select:none;-webkit-user-select:none;min-height:0}
+#reelPanel h2{margin:0;color:#fff6c8;font-size:17px;line-height:1.2}
+#reelPanel .reel-help{font-size:11px;text-align:center;line-height:1.3;margin:0;color:#d4e4d7}
+#reelMeters{display:flex;flex:1;min-height:65px;max-height:350px;gap:12px;width:100%;justify-content:center;align-items:stretch}
+.reel-column{display:flex;flex-direction:column;align-items:center;gap:4px;min-height:0}
+.reel-column>small{font-size:11px;color:#d4e4d7}
+#reelTrack{position:relative;overflow:hidden;flex:1;width:76px;border:3px solid #789fa9;background:repeating-linear-gradient(to bottom,#153c50 0px,#153c50 22px,#1b485b 22px,#1b485b 24px);box-shadow:inset 0 0 0 2px #102833}
+#reelZone{position:absolute;left:4px;right:4px;top:0;height:30%;background:#78bd68;border:2px solid #c9e9a3;box-shadow:inset 0 -3px 0 #4a844e}
+#reelZone.aligned{background:#99d87a;border-color:#e2ffc1}
+#reelFish{position:absolute;z-index:1;left:50%;width:34px;height:18px;transform:translate(-50%,-50%);background:#fff0c0;clip-path:polygon(0 0,22% 25%,37% 25%,37% 10%,74% 10%,74% 25%,90% 25%,90% 40%,100% 40%,100% 65%,90% 65%,90% 80%,74% 80%,74% 95%,37% 95%,37% 80%,22% 80%,0 100%)}
+#reelFish:after{content:'';position:absolute;right:6px;top:5px;width:4px;height:4px;background:#20333c}
+#reelGauge{position:relative;flex:1;width:24px;background:#152b37;border:3px solid #789fa9;overflow:hidden}
+#reelGaugeFill{position:absolute;bottom:0;left:0;right:0;height:30%;background:#e9c56d;box-shadow:inset -3px 0 0 #bb8c42}
+#reelGaugeFill.aligned{background:#a1d97b;box-shadow:inset -3px 0 0 #568c50}
+#reelPercent{font-size:11px;min-width:35px;text-align:center}
+#reelHold{width:100%;min-height:48px;flex:none;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;background:#416f50;border:3px solid #b5dc91;color:#fff6d2;box-shadow:0 3px 0 #203c32;font-weight:700}
+#reelHold.held{background:#6e9e58;box-shadow:none;transform:translateY(2px)}
+#reelStatus{font-size:11px;color:#fff6c8;min-height:13px;line-height:1.2}
+#fishingFloat.biting{animation:fishingBite .22s steps(2,end) infinite}
+@keyframes fishingBite{0%,100%{opacity:1}50%{opacity:.35}}
+@media(max-height:480px){#reelPanel{inset:3px;padding:5px;gap:3px}#reelPanel h2{font-size:13px}#reelPanel .reel-help{font-size:10px}#reelHold{min-height:38px;padding:4px}#reelStatus{display:none}#river .location-caption{display:none}}
+
 </style>
 </head>
 <body>
@@ -413,12 +441,22 @@ canvas{touch-action:none}
         <path fill="#e1b47f" d="M29 42h12v13H29z M40 59h9v4h-9z"/>
         <path fill="#b77d48" d="M24 40h21v5H24z M28 34h13v6H28z"/>
         <path fill="#273a3e" d="M38 47h2v2h-2z"/>
-        <path stroke="#543e2d" stroke-width="2" fill="none" d="M47 61L92 30"/>
-        <path stroke="#e5eadb" stroke-width=".7" fill="none" d="M92 30V78"/>
-        <path fill="#fff3cd" d="M90 76h4v5h-4z"/><path fill="#ed876d" d="M90 76h4v2h-4z"/>
-        <path fill="#a5d7cd" opacity=".8" d="M85 81h14v1H85z M88 84h8v1h-8z"/>
+        <path id="fishingRodArt" stroke="#543e2d" stroke-width="2" fill="none" d="M47 61L92 30"/>
+        <path id="fishingLine" stroke="#e5eadb" stroke-width=".7" fill="none" d="M92 30V78"/>
+        <g id="fishingFloat"><path fill="#fff3cd" d="M90 76h4v5h-4z"/><path fill="#ed876d" d="M90 76h4v2h-4z"/></g>
+        <path id="fishingRipple" fill="#a5d7cd" opacity=".8" d="M85 81h14v1H85z M88 84h8v1h-8z"/>
       </g>
     </svg>
+    <div id="reelPanel" class="hidden" role="region" aria-label="钓鱼收线小游戏">
+      <h2>收线！</h2>
+      <p class="reel-help">按住上升，松开下落。让鱼保持在绿色区域内。</p>
+      <div id="reelMeters">
+        <div class="reel-column"><small>鱼的位置</small><div id="reelTrack" role="img" aria-label="绿色区域与鱼的位置"><div id="reelZone"></div><div id="reelFish"></div></div></div>
+        <div class="reel-column"><small>捕获</small><div id="reelGauge" role="progressbar" aria-label="捕获进度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="34"><div id="reelGaugeFill"></div></div><small id="reelPercent">34%</small></div>
+      </div>
+      <div id="reelStatus">保持鱼儿在绿色区域内</div>
+      <button id="reelHold" type="button" aria-label="按住让绿色区域上升，松开让它下降">按住收线 ↑</button>
+    </div>
   </div>
   <div id="locationCaption" class="location-caption"></div>
   <div class="river-controls" id="locationControls">
@@ -926,6 +964,7 @@ $('add').onclick=()=>{
 // Use the same aquarium state and capacity rules for river catches.
 let selectedRod=rods.find(r=>r.id===state.rodId)||rods[0];
 let selectedLocation=fishingLocations[0];
+let fishingSession=null;
 for(const rod of rods){
  const option=document.createElement('option');option.value=rod.id;option.textContent=rod.name;
  $('rodSelect').appendChild(option);
@@ -967,10 +1006,12 @@ function renderLocation(){
  if(landmarks[loc.id])sceneSvg.insertAdjacentHTML('beforeend',landmarks[loc.id]);
  sceneSvg.setAttribute('aria-label','像素风'+loc.name+'钓鱼场景');
  renderRod();
+ resetFishing();
 }
 function showFishingScreen(screen){
  closeModal();
  if(state.pendingCatch&&screen!=='catch')screen='catch';
+ if(screen!=='location')resetFishing();
  const mapping={map:'fishingMap',location:'river',catalog:'encyclopedia',catch:'catchReview'};
  for(const [kind,id] of Object.entries(mapping)){
    const visible=kind===screen;
@@ -1236,24 +1277,149 @@ function decideCatch(action){
 $('catchKeep').onclick=()=>decideCatch('keep');
 $('catchRelease').onclick=()=>decideCatch('release');
 $('catchSell').onclick=()=>decideCatch('sell');
-$('castRod').onclick=()=>{
- if(state.pendingCatch){renderCatchReview();showFishingScreen('catch');return;}
- tickState();
- const sp=pickLocationSpecies(selectedLocation.id,selectedRod);
- if(!sp)return;
- rememberSpecies(sp.id);
+
+function advanceReel(g,dt,random=Math.random){
+ const limit=1-g.height,d=g.difficulty;
+ g.velocity=Math.max(-.95,Math.min(.83,g.velocity+(g.held?-3.3:2.65)*dt));
+ g.bar+=g.velocity*dt;
+ if(g.bar<0){g.bar=0;g.velocity=0;}
+ if(g.bar>limit){g.bar=limit;g.velocity=g.velocity>.16?-g.velocity*.24:0;}
+ g.turn-=dt;
+ if(g.turn<=0){
+  const amp=.17+.52*d;
+  g.target=Math.max(.045,Math.min(.955,g.fish+(random()*2-1)*amp));
+  g.turn=.43+(1-d)*.78+random()*(.65-d*.22);
+ }
+ const desired=Math.max(-(.26+.60*d),Math.min(.26+.60*d,(g.target-g.fish)*(2+3*d)));
+ const a=1.15+2.1*d;
+ g.fishVelocity+=Math.max(-a*dt,Math.min(a*dt,desired-g.fishVelocity));
+ g.fish=Math.max(.045,Math.min(.955,g.fish+g.fishVelocity*dt));
+ if(g.fish<=.045||g.fish>=.955)g.fishVelocity=0;
+ g.inside=g.fish>=g.bar-.012&&g.fish<=g.bar+g.height+.012;
+ g.progress=Math.max(0,Math.min(1,g.progress+(g.inside?(.185-.045*d):-(.145+.075*d))*dt));
+}
+function newReel(d){const height=.39-.18*d;return {difficulty:d,height,bar:1-height,velocity:0,held:false,fish:.82,fishVelocity:0,target:.42,turn:1.05,progress:.34,inside:true};}
+function fishingFeedback(message){
+ $('catchFeedback').textContent=message;
+ $('catchFeedback').classList.toggle('hidden',!message);
+}
+function setReelHeld(held){
+ if(fishingSession&&fishingSession.phase==='reel')fishingSession.game.held=held;
+ $('reelHold').classList.toggle('held',held&&fishingSession?.phase==='reel');
+}
+function drawFishingCast(phase,elapsed=0){
+ const rod=sceneSvg.querySelector('#fishingRodArt'),line=sceneSvg.querySelector('#fishingLine'),bob=sceneSvg.querySelector('#fishingFloat'),ripple=sceneSvg.querySelector('#fishingRipple');
+ if(!rod||!line||!bob||!ripple)return;
+ const crab=selectedLocation.id==='crabpot',active=!crab&&phase!=='idle',casting=phase==='cast';
+ const q=casting?clamp(elapsed/.65,0,1):1,swing=casting?Math.sin(q*Math.PI):0;
+ const tipX=active?92-20*swing:75,tipY=active?30-13*swing:23;
+ rod.setAttribute('d','M47 61L'+tipX+' '+tipY);rod.style.visibility=crab?'hidden':'visible';
+ const x=casting?tipX+(92-tipX)*q:92;
+ const y=casting?tipY+(78-tipY)*q-18*Math.sin(q*Math.PI):78+(phase==='bite'?Math.sin(elapsed*28)*3:Math.sin(elapsed*3)*.7);
+ line.style.visibility=active?'visible':'hidden';bob.style.visibility=active?'visible':'hidden';ripple.style.visibility=active&&!casting?'visible':'hidden';
+ line.setAttribute('d','M'+tipX+' '+tipY+' Q'+((tipX+x)/2+4)+' '+((tipY+y)/2)+' '+x+' '+y);
+ bob.setAttribute('transform','translate('+(x-92)+' '+(y-78)+')');bob.classList.toggle('biting',phase==='bite');
+}
+function resetFishing(){
+ fishingSession=null;
+ setReelHeld(false);
+ $('reelPanel').classList.add('hidden');$('locationControls').classList.remove('busy');$('castRod').classList.remove('bite');
+ $('castRod').textContent=selectedLocation.id==='crabpot'?'收取蟹笼':'开始钓鱼';
+ drawFishingCast('idle');
+}
+function failFishing(message){
+ resetFishing();fishingFeedback(message);$('castRod').focus({preventScroll:true});
+}
+function finishFishing(sp,locId){
+ if(!sp||state.pendingCatch)return;
+ resetFishing();tickState();rememberSpecies(sp.id);
  const fish=createFish(undefined,Date.now(),sp);
- state.pendingCatch={fish,location:selectedLocation.id};
- $('catchFeedback').classList.add('hidden');
- renderCatchReview();
- showFishingScreen('catch');
+ state.pendingCatch={fish,location:locId};
+ fishingFeedback('');renderCatchReview();showFishingScreen('catch');
  $('catchReview').querySelector('.catch-scroll').scrollTop=0;
-};
+}
+function startFishing(){
+ if(state.pendingCatch){renderCatchReview();showFishingScreen('catch');return;}
+ if(fishingSession){
+  if(fishingSession.phase==='bite')startReel();
+  else failFishing('已收竿，可以再次钓鱼。');
+  return;
+ }
+ tickState();
+ const locId=selectedLocation.id;
+ if(locId==='crabpot'){
+  const sp=pickLocationSpecies(locId,selectedRod);
+  if(sp)finishFishing(sp,locId);else fishingFeedback('暂时没有收获。');
+  return;
+ }
+ fishingSession={phase:'cast',elapsed:0,wait:rand(2,5),locId,rod:selectedRod,sp:null};
+ $('locationControls').classList.add('busy');$('castRod').textContent='收竿';
+ fishingFeedback('正在抛竿……');drawFishingCast('cast',0);
+}
+function startReel(){
+ const f=fishingSession;if(!f||f.phase!=='bite'||!f.sp)return;
+ const d=isLegendary(f.sp)?1:clamp(f.sp.rarity/100,0,1);
+ f.phase='reel';f.elapsed=0;f.game=newReel(d);
+ $('castRod').classList.remove('bite');$('castRod').textContent='放弃钓鱼';
+ $('reelPanel').classList.remove('hidden');fishingFeedback('鱼已上钩！');
+ paintReel(f.game);$('reelHold').focus({preventScroll:true});
+}
+function paintReel(g){
+ $('reelZone').style.top=(g.bar*100)+'%';$('reelZone').style.height=(g.height*100)+'%';$('reelFish').style.top=(g.fish*100)+'%';
+ $('reelGaugeFill').style.height=(g.progress*100)+'%';
+ $('reelZone').classList.toggle('aligned',g.inside);$('reelGaugeFill').classList.toggle('aligned',g.inside);
+ const p=Math.round(g.progress*100),label=p+'%';
+ if($('reelPercent').textContent!==label){$('reelPercent').textContent=label;$('reelGauge').setAttribute('aria-valuenow',String(p));}
+ const msg=g.inside?'正在收线！':'鱼正在挣脱！';
+ if($('reelStatus').textContent!==msg)$('reelStatus').textContent=msg;
+}
+function updateFishing(dt){
+ const f=fishingSession;if(!f||document.hidden||dt<=0)return;
+ f.elapsed+=dt;
+ if(f.phase==='cast'&&f.elapsed>=.65){
+  f.phase='wait';f.elapsed=0;fishingFeedback('等待鱼儿咬钩……');
+ }else if(f.phase==='wait'&&f.elapsed>=f.wait){
+  f.sp=pickLocationSpecies(f.locId,f.rod);
+  if(!f.sp){failFishing('这里暂时没有鱼咬钩。');return;}
+  f.phase='bite';f.elapsed=0;$('castRod').textContent='上钩了！提竿';$('castRod').classList.add('bite');
+  fishingFeedback('咬钩了！快点击提竿！');
+  try{navigator.vibrate?.(70);}catch(e){}
+ }else if(f.phase==='bite'&&f.elapsed>=3){
+  failFishing('鱼脱钩了！下次要及时提竿。');return;
+ }else if(f.phase==='reel'){
+  advanceReel(f.game,dt);paintReel(f.game);
+  if(f.game.progress>=1){finishFishing(f.sp,f.locId);return;}
+  if(f.game.progress<=0){failFishing('鱼挣脱了，再试一次吧！');return;}
+ }
+ drawFishingCast(f.phase,f.elapsed);
+}
+$('castRod').onclick=startFishing;
+const reelButton=$('reelHold');
+let reelPointer=null;
+function releaseReelPointer(e){
+ if(reelPointer===null||(e&&e.pointerId!==reelPointer))return;
+ reelPointer=null;setReelHeld(false);
+}
+reelButton.addEventListener('pointerdown',e=>{
+ if(fishingSession?.phase!=='reel'||reelPointer!==null||e.button!==0)return;
+ e.preventDefault();reelPointer=e.pointerId;
+ try{reelButton.setPointerCapture(e.pointerId);}catch(err){}
+ setReelHeld(true);
+});
+for(const event of ['pointerup','pointercancel','lostpointercapture'])reelButton.addEventListener(event,releaseReelPointer);
+window.addEventListener('pointerup',releaseReelPointer);window.addEventListener('pointercancel',releaseReelPointer);
+reelButton.addEventListener('keydown',e=>{if(e.key===' '||e.key==='ArrowUp'||e.key==='Enter'){e.preventDefault();setReelHeld(true);}});
+reelButton.addEventListener('keyup',e=>{if(e.key===' '||e.key==='ArrowUp'||e.key==='Enter'){e.preventDefault();setReelHeld(false);}});
+reelButton.addEventListener('contextmenu',e=>e.preventDefault());
+reelButton.addEventListener('blur',()=>{reelPointer=null;setReelHeld(false);});
+window.addEventListener('blur',()=>{reelPointer=null;setReelHeld(false);});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){reelPointer=null;setReelHeld(false);}});
+
 renderRod();
 function feedFish(f){const need=mealNeeded(f.size);if((f.meal||0)>=need)return false;f.meal=Math.min(need,(f.meal||0)+1);f.hungerTick=Date.now();return true;}
 let prev=performance.now();
 function loop(ms){
-  const dt=Math.min(.05,Math.max(0,(ms-prev)/1000));prev=ms;const t=ms/1000;tickState();
+  const dt=Math.min(.05,Math.max(0,(ms-prev)/1000));prev=ms;const t=ms/1000;tickState();updateFishing(dt);
   for(const p of food){p.y=Math.min(Math.floor(logicalH*.82),p.y+9*dt);p.age+=dt;}
   food=food.filter(p=>p.age<35);
   for(const df of displayFish){
