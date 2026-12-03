@@ -1153,7 +1153,7 @@ function openCatalogDetail(id){
  $('catalogLength').textContent=sp.min.toFixed(2)+'–'+sp.max.toFixed(2)+' 米';
  const locs=$('catalogLocations');locs.replaceChildren();
  if(isLegendary(sp)){const chip=document.createElement('span');chip.textContent='未知';locs.appendChild(chip);}
- else for(const loc of catalogPlaces(sp)){const chip=document.createElement('span');chip.textContent=loc.icon+' '+loc.name;locs.appendChild(chip);}
+ else for(const loc of catalogPlaces(sp)){const chip=document.createElement('span');chip.textContent=loc.name;locs.appendChild(chip);}
  paintCatalogSprite($('catalogArt'),sp);
  $('catalogFilters').classList.add('hidden');$('catalogList').classList.add('hidden');$('catalogDetail').classList.remove('hidden');
  $('catalogDetail').scrollTop=0;$('catalogBack').focus({preventScroll:true});
