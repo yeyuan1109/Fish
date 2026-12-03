@@ -335,6 +335,19 @@ canvas{touch-action:none}
 #fishingMap .region-tabs button[data-region="test"]{background:#b7b8d5;color:#343d58}
 #fishingMap .region-tabs button[data-region="test"].selected{background:#e3d5a0;color:#44382c}
 #catchRelease.practice-return{grid-column:1/-1;background:#83c789;color:#18332a;border-color:#d9f0d0;text-shadow:none}
+/* V1.13.3: escaped-fish result, with deliberate return. */
+#escapeReview{position:absolute;inset:0;z-index:9;background:#102833;display:flex;flex-direction:column;overflow:hidden;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+#escapeReview header{flex:none}#escapeHeading:focus{outline:none}
+.escape-actions{flex:none;padding:10px 14px 12px;background:#183948;border-bottom:3px solid #294c59}
+#escapeBack{width:100%;min-height:49px;touch-action:manipulation}
+#escapeBack:disabled{opacity:.48;transform:none;cursor:default}
+.escape-scroll{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;touch-action:pan-y;padding:14px}
+.escape-card{background:#264453;border:3px solid #93b3bd;box-shadow:0 4px 0 #0d2129;text-align:center;padding:16px 12px}
+.escape-card h2{color:#f4b28e;font-size:24px;margin:0 0 12px}
+#escapeArt{display:block;width:min(100%,234px);height:auto;aspect-ratio:156/92;margin:0 auto 14px;border:2px solid #507986;background:repeating-linear-gradient(0deg,#1d3e50 0,#1d3e50 8px,#24495a 8px,#24495a 16px);touch-action:pan-y}
+#escapeSpecies{font-size:21px;color:#fff6c8;display:block;margin:8px 0}
+#escapeReason{font-size:13px;color:#d4e4d7;line-height:1.6;margin:12px 0 0}
+.escape-card small{color:#b5d3d0;font-size:11px}
 </style>
 </head>
 <body>
@@ -513,6 +526,18 @@ canvas{touch-action:none}
   <div class="shop-banner"><strong>河畔渔具铺</strong><p>出售鱼获赚取金币，再购买渔具。每次只能装备一种配件，进入收线时消耗一次耐久。</p></div>
   <div id="shopItems" class="shop-list"></div>
   <p id="shopFeedback" role="status" aria-live="polite"></p>
+ </div>
+</div>
+<div id="escapeReview" class="hidden" aria-hidden="true" inert>
+ <header><div><h1 id="escapeHeading" tabindex="-1">钓鱼失败</h1><small id="escapeLocation"></small></div><span class="tag">已逃脱</span></header>
+ <div class="escape-actions"><button type="button" class="primary" id="escapeBack">继续钓鱼</button></div>
+ <div class="escape-scroll">
+  <div class="escape-card">
+   <h2>鱼跑了！</h2>
+   <canvas id="escapeArt" width="156" height="92" aria-label="逃脱鱼种的像素外观"></canvas>
+   <small>刚刚逃跑的鱼</small><strong id="escapeSpecies"></strong>
+   <p id="escapeReason" role="status"></p>
+  </div>
  </div>
 </div>
 <div id="catchReview" class="hidden" aria-hidden="true" inert>
@@ -1144,7 +1169,7 @@ function showFishingScreen(screen){
  if(state.pendingCatch&&screen!=='catch')screen='catch';
  if(screen==='catch'&&$('catchReview').classList.contains('hidden'))armCatchReview();
  if(screen!=='location')resetFishing();
- const mapping={map:'fishingMap',location:'river',catalog:'encyclopedia',catch:'catchReview',shop:'shopPage'};
+ const mapping={map:'fishingMap',location:'river',catalog:'encyclopedia',catch:'catchReview',shop:'shopPage',escape:'escapeReview'};
  for(const [kind,id] of Object.entries(mapping)){
    const visible=kind===screen;
    $(id).classList.toggle('hidden',!visible);
@@ -1161,6 +1186,7 @@ function showFishingScreen(screen){
  else if(screen==='catalog'){$('catalogBack').focus({preventScroll:true});}
  else if(screen==='shop'){renderShop();$('shopBack').focus({preventScroll:true});}
  else if(screen==='catch'){$('catchReviewHeading').focus({preventScroll:true});}
+ else if(screen==='escape'){$('escapeHeading').focus({preventScroll:true});}
  else $('count').focus({preventScroll:true});
 }
 function drawIconToCanvas(canvas,kind){
@@ -1598,6 +1624,31 @@ function resetFishing(){
 function failFishing(message){
  resetFishing();fishingFeedback(message);$('castRod').focus({preventScroll:true});
 }
+let escapeUnlockAt=0,escapeTimer=null,escapePress=null;
+function showEscapedFish(sp,locId,reason){
+ if(!sp){failFishing(reason);return;}
+ resetFishing();fishingFeedback('');
+ $('escapeLocation').textContent=fishingLocations.find(loc=>loc.id===locId)?.name||'当前水域';
+ $('escapeSpecies').textContent=sp.name;
+ $('escapeReason').textContent=reason;
+ renderSpritePreview('escapeArt',sp.id);
+ const back=$('escapeBack');
+ escapePress=null;clearTimeout(escapeTimer);escapeUnlockAt=performance.now()+700;back.disabled=true;
+ showFishingScreen('escape');
+ $('escapeReview').querySelector('.escape-scroll').scrollTop=0;
+ escapeTimer=setTimeout(()=>{back.disabled=false;escapeTimer=null;},720);
+}
+$('escapeBack').addEventListener('pointerdown',e=>{
+ escapePress=null;
+ if(e.button===0&&!$('escapeBack').disabled&&performance.now()>=escapeUnlockAt)escapePress={pointer:e.pointerId,released:false};
+});
+$('escapeBack').addEventListener('pointerup',e=>{if(escapePress?.pointer===e.pointerId)escapePress.released=true;});
+$('escapeBack').addEventListener('pointercancel',()=>{escapePress=null;});
+$('escapeBack').onclick=e=>{
+ const fresh=escapePress?.released;escapePress=null;
+ if($('escapeBack').disabled||performance.now()<escapeUnlockAt||(!fresh&&e.detail!==0))return;
+ showFishingScreen('location');
+};
 function finishFishing(sp,locId){
  if(!sp||state.pendingCatch)return;
  resetFishing();tickState();if(locId!=='test')rememberSpecies(sp.id);
@@ -1658,11 +1709,11 @@ function updateFishing(dt){
   fishingFeedback('咬钩了！快点击提竿！');
   try{navigator.vibrate?.(70);}catch(e){}
  }else if(f.phase==='bite'&&f.elapsed>=3){
-  failFishing('鱼脱钩了！下次要及时提竿。');return;
+  showEscapedFish(f.sp,f.locId,'没有及时提竿，鱼儿脱钩逃走了。');return;
  }else if(f.phase==='reel'){
   advanceReel(f.game,dt);paintReel(f.game);
   if(f.game.progress>=1){finishFishing(f.sp,f.locId);return;}
-  if(f.game.progress<=0){failFishing('鱼挣脱了，再试一次吧！');return;}
+  if(f.game.progress<=0){showEscapedFish(f.sp,f.locId,'捕获进度降至 0%，鱼儿挣脱了鱼线。');return;}
  }
  drawFishingCast(f.phase,f.elapsed);
 }
