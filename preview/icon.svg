@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <rect width="512" height="512" fill="#171d2f"/>
+  <rect x="40" y="40" width="432" height="432" fill="#24324f" stroke="#0b1020" stroke-width="24"/>
+  <rect x="88" y="108" width="336" height="224" fill="#1d4d72" stroke="#0b1020" stroke-width="16"/>
+  <rect x="88" y="316" width="336" height="72" fill="#627157" stroke="#0b1020" stroke-width="16"/>
+  <g fill="#78c8ff">
+    <rect x="112" y="132" width="24" height="96" opacity="0.28"/>
+    <rect x="182" y="132" width="24" height="96" opacity="0.20"/>
+    <rect x="252" y="132" width="24" height="96" opacity="0.20"/>
+  </g>
+  <g>
+    <ellipse cx="248" cy="218" rx="72" ry="38" fill="#f6c77b"/>
+    <polygon points="176,218 128,184 128,252" fill="#e29c68"/>
+    <circle cx="290" cy="206" r="10" fill="#fff4dc"/>
+    <circle cx="294" cy="206" r="5" fill="#173649"/>
+    <path d="M226 182 L256 158 L288 182" fill="#f6c77b"/>
+  </g>
+  <g fill="#78d58a">
+    <rect x="116" y="336" width="12" height="38"/><rect x="128" y="316" width="12" height="58"/><rect x="140" y="298" width="12" height="76"/>
+    <rect x="370" y="344" width="12" height="30"/><rect x="382" y="320" width="12" height="54"/><rect x="394" y="300" width="12" height="74"/>
+  </g>
+  <rect x="116" y="410" width="132" height="36" fill="#9ff0c5" stroke="#0b1020" stroke-width="10"/>
+  <rect x="264" y="410" width="132" height="36" fill="#ffd56a" stroke="#0b1020" stroke-width="10"/>
+</svg>

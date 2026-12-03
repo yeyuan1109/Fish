@@ -1,0 +1,19 @@
+{
+  "name": "小小鱼缸",
+  "short_name": "鱼缸",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#171d2f",
+  "theme_color": "#1c2438",
+  "lang": "zh-CN",
+  "description": "一个带像素风钓鱼地图的电子养鱼 PWA。",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

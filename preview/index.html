@@ -1,0 +1,424 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#1c2438">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="icon.svg">
+  <title>小小鱼缸</title>
+  <style>
+    :root{
+      --bg:#171d2f; --panel:#24324f; --panel-2:#31436b; --line:#0b1020; --light:#d7ecff;
+      --mint:#9ff0c5; --sky:#78c8ff; --gold:#ffd56a; --pink:#ff9bb2; --danger:#ff6d6d;
+      --water:#0f3d59; --water-2:#0a2a3b; --sand:#56604c;
+      --pixel-shadow:4px 4px 0 #0b1020;
+    }
+    *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+    html,body{margin:0;height:100%;background:var(--bg);color:var(--light);font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Helvetica Neue",sans-serif}
+    body{display:flex;justify-content:center;overflow:hidden}
+    main{
+      width:100%;max-width:480px;height:100vh;height:100dvh;background:linear-gradient(#1e2540,#161d2f);
+      display:flex;flex-direction:column;position:relative;overflow:hidden;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom);
+    }
+    .topbar{padding:14px 14px 10px;background:#202946;border-bottom:4px solid var(--line);box-shadow:0 4px 0 #0f1526;z-index:5}
+    .title-row{display:flex;align-items:center;justify-content:space-between;gap:12px}
+    .title{font-weight:900;letter-spacing:1px;font-size:24px;line-height:1}
+    .subtitle{font-size:11px;color:#b7c8eb;margin-top:6px;letter-spacing:.8px;text-transform:uppercase}
+    .chip{display:inline-block;background:#30436d;border:3px solid #0c1122;box-shadow:3px 3px 0 #111827;padding:6px 9px;font-size:11px;font-weight:800}
+    .screen{flex:1;min-height:0;display:none;overflow:hidden;position:relative}
+    .screen.active{display:flex;flex-direction:column}
+
+    /* pixel ui */
+    .pixel-panel{background:var(--panel);border:4px solid var(--line);box-shadow:var(--pixel-shadow)}
+    .pixel-btn{appearance:none;border:4px solid var(--line);background:#3c5282;color:var(--light);font:inherit;font-weight:900;letter-spacing:.5px;padding:10px 12px;box-shadow:4px 4px 0 #10182b;cursor:pointer}
+    .pixel-btn:active{transform:translate(2px,2px);box-shadow:2px 2px 0 #10182b}
+    .pixel-btn.primary{background:var(--mint);color:#132237}
+    .pixel-btn.gold{background:var(--gold);color:#342400}
+    .pixel-btn.active{background:#78b1ff;color:#0d1731}
+    .pixel-btn.small{padding:8px 10px;font-size:12px}
+
+    /* aquarium */
+    #tankWrap{flex:1;min-height:0;position:relative;background:#08273a;border-bottom:4px solid var(--line)}
+    #tankCanvas{width:100%;height:100%;display:block;touch-action:none}
+    .tank-tip{position:absolute;bottom:10px;left:0;right:0;text-align:center;font-size:12px;color:#dff7ff;text-shadow:2px 2px 0 #092033;pointer-events:none}
+    .notice{position:absolute;top:10px;left:50%;transform:translateX(-50%);background:#25385b;border:3px solid var(--line);box-shadow:3px 3px 0 #111827;padding:7px 10px;font-size:12px;opacity:0;transition:opacity .2s;pointer-events:none;white-space:nowrap}
+    .notice.show{opacity:1}
+    .tank-ui{padding:12px;background:#1a233a;display:grid;gap:10px;border-top:4px solid var(--line)}
+    .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+    .stat{padding:10px 8px;background:#29385a;border:3px solid var(--line);box-shadow:3px 3px 0 #121a2d}
+    .stat b{display:block;font-size:19px;line-height:1.1}
+    .stat span{font-size:11px;color:#bdd1f0}
+    .meter{margin-top:7px;height:8px;border:2px solid var(--line);background:#121a2d}
+    .meter i{display:block;height:100%;background:var(--mint)}
+    .actions{display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:8px}
+
+    /* map */
+    #mapScreen{padding:12px;gap:12px;overflow:auto}
+    .map-banner{padding:12px;background:#2a385d;border:4px solid var(--line);box-shadow:var(--pixel-shadow)}
+    .map-banner h2{margin:0;font-size:22px;line-height:1;letter-spacing:1px}
+    .map-banner p{margin:6px 0 0;font-size:11px;color:#c3d6f8;text-transform:uppercase;letter-spacing:1px}
+    #worldMapWrap{padding:10px;background:#202b47;border:4px solid var(--line);box-shadow:var(--pixel-shadow)}
+    #worldMap{width:100%;height:auto;display:block;image-rendering:pixelated;background:#1b3158;border:4px solid var(--line)}
+    .status-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+    .status-item{padding:10px;background:#2a385d;border:3px solid var(--line);box-shadow:3px 3px 0 #121a2d}
+    .status-item .label{font-size:11px;color:#bdd1f0;text-transform:uppercase}
+    .status-item .value{font-weight:900;font-size:18px;margin-top:4px}
+    .current-panel{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center;padding:10px;background:#2a385d;border:4px solid var(--line);box-shadow:var(--pixel-shadow)}
+    .current-panel h3{margin:0;font-size:20px;line-height:1}
+    .current-panel .meta{font-size:12px;color:#d5e4ff;margin-top:6px}
+    .current-panel .extra{font-size:11px;color:#bfd2f5;margin-top:3px}
+    .cards{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+    .card{padding:8px;background:#273759;border:4px solid var(--line);box-shadow:4px 4px 0 #111827;display:grid;grid-template-columns:44px 1fr;gap:8px;align-items:center;cursor:pointer}
+    .card.selected{background:#35538c;outline:3px solid #96c1ff;outline-offset:-6px}
+    .iconbox{width:44px;height:44px;background:#1b2741;border:3px solid var(--line);display:grid;place-items:center}
+    .iconbox canvas{width:32px;height:32px;image-rendering:pixelated}
+    .card h4{margin:0;font-size:15px;line-height:1.1}
+    .card .type{font-size:11px;color:#d9e7ff;margin-top:4px}
+    .card .progress{font-size:11px;color:#aedfc0;margin-top:6px}
+    .legend{font-size:11px;color:#c0d0ee;line-height:1.5}
+    .bottom-nav{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:10px;background:#202946;border-top:4px solid var(--line)}
+    .hidden{display:none!important}
+    @media (max-width:370px){.cards{grid-template-columns:1fr}.title{font-size:22px}.actions{grid-template-columns:1fr 1fr}.actions .full{grid-column:1/-1}}
+  </style>
+</head>
+<body>
+<main>
+  <div class="topbar">
+    <div class="title-row">
+      <div>
+        <div class="title" id="screenTitle">小小鱼缸</div>
+        <div class="subtitle" id="screenSubtitle">Little Aquarium · slow life</div>
+      </div>
+      <div class="chip" id="topChip">第 1 天</div>
+    </div>
+  </div>
+
+  <section id="aquariumScreen" class="screen active">
+    <div id="tankWrap">
+      <canvas id="tankCanvas" aria-label="互动鱼缸"></canvas>
+      <div class="notice" id="notice"></div>
+      <div class="tank-tip">轻点水面投喂 · 小鱼会游过来</div>
+    </div>
+    <div class="tank-ui">
+      <div class="stats">
+        <div class="stat"><b id="fishCount">5 条</b><span>小鱼数量</span></div>
+        <div class="stat"><b id="fullnessText">85%</b><span>饱食度</span><div class="meter"><i id="fullnessBar" style="width:85%"></i></div></div>
+        <div class="stat"><b id="feedCount">0 次</b><span>累计喂食</span></div>
+      </div>
+      <div class="actions">
+        <button class="pixel-btn primary full" id="feedBtn">＋ 喂鱼</button>
+        <button class="pixel-btn" id="addFishBtn">新小鱼</button>
+        <button class="pixel-btn" id="lightBtn">切换夜景</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="mapScreen" class="screen">
+    <div class="map-banner">
+      <h2>钓鱼地图</h2>
+      <p>Fishing World · retro pixel region select</p>
+    </div>
+    <div id="worldMapWrap">
+      <canvas id="worldMap" width="320" height="176" aria-label="像素风钓鱼地图"></canvas>
+    </div>
+    <div class="status-grid">
+      <div class="status-item"><div class="label">鱼缸容量</div><div class="value" id="tankCapacity">5 / 100</div></div>
+      <div class="status-item"><div class="label">鱼类图鉴</div><div class="value" id="dexCount">16 / 72</div></div>
+    </div>
+    <div class="current-panel">
+      <div>
+        <h3 id="currentName">河边</h3>
+        <div class="meta" id="currentType">普通水域 · 新手友好</div>
+        <div class="extra" id="currentMeta">已发现 4 / 12 · 特色：鲫鱼 / 青鱼</div>
+      </div>
+      <button class="pixel-btn gold small" id="startFishingBtn">开始钓鱼</button>
+    </div>
+    <div class="cards" id="locationCards"></div>
+    <div class="pixel-panel" style="padding:10px">
+      <div class="legend">无 emoji，全改为程序绘制的像素图标。每个地点卡统一显示：地点名、类型、鱼类收集进度。点击地图上的闪烁标记，或下方地点卡，都可以切换地点。</div>
+    </div>
+  </section>
+
+  <div class="bottom-nav">
+    <button class="pixel-btn active" id="tabAquarium">鱼缸</button>
+    <button class="pixel-btn" id="tabMap">地图</button>
+  </div>
+</main>
+
+<script>
+(() => {
+  'use strict';
+  const $ = id => document.getElementById(id);
+  const storeKey = 'fish-map-preview-v1';
+  const colorPool = ['#f6c77b','#f7a9a1','#8bd7c8','#c8bdf6','#8ec8f7','#f6d7a8','#d9b6ff'];
+  const locations = [
+    {id:'river', name:'河边', type:'普通水域', hint:'新手友好', discovered:4, total:12, specialty:'鲫鱼 / 青鱼', icon:'river', x:86, y:104},
+    {id:'lake', name:'山间湖泊', type:'高山水域', hint:'清澈稀有', discovered:2, total:8, specialty:'鳟鱼 / 银鱼', icon:'mountain', x:148, y:56},
+    {id:'pond', name:'小池塘', type:'宁静水域', hint:'低难慢钓', discovered:3, total:7, specialty:'锦鲤 / 泥鳅', icon:'pond', x:116, y:122},
+    {id:'sea', name:'海边', type:'海岸水域', hint:'大型鱼种', discovered:6, total:14, specialty:'沙丁鱼 / 金枪鱼', icon:'sea', x:246, y:118},
+    {id:'forest', name:'秘密森林', type:'隐藏水域', hint:'森林稀有', discovered:1, total:5, specialty:'荧光鱼 / 木灵鱼', icon:'forest', x:52, y:62},
+    {id:'cave', name:'矿洞', type:'探索水域', hint:'矿石与暗河', discovered:2, total:8, specialty:'盲鱼 / 水晶鲤', icon:'cave', x:176, y:80},
+    {id:'island', name:'热带岛屿', type:'南方水域', hint:'热带鱼群', discovered:1, total:6, specialty:'小丑鱼 / 海马', icon:'island', x:281, y:62},
+    {id:'night', name:'夜市潜水艇', type:'特殊水域', hint:'夜晚限定', discovered:1, total:3, specialty:'灯鱼 / 月影乌贼', icon:'submarine', x:230, y:42}
+  ];
+
+  let saved = {};
+  try { saved = JSON.parse(localStorage.getItem(storeKey) || '{}') || {}; } catch(e) {}
+  const now = Date.now();
+  const state = {
+    born: saved.born || now,
+    lastTick: saved.lastTick || now,
+    feeds: saved.feeds || 0,
+    fullness: typeof saved.fullness === 'number' ? saved.fullness : 85,
+    fishColors: Array.isArray(saved.fishColors) && saved.fishColors.length ? saved.fishColors : colorPool.slice(0,5),
+    selectedLocation: saved.selectedLocation || 'river',
+    night: !!saved.night,
+    view: saved.view || 'aquarium'
+  };
+
+  const aquariumScreen = $('aquariumScreen');
+  const mapScreen = $('mapScreen');
+  const tabAquarium = $('tabAquarium');
+  const tabMap = $('tabMap');
+  const notice = $('notice');
+  let noticeTimer;
+
+  const tankCanvas = $('tankCanvas');
+  const tctx = tankCanvas.getContext('2d');
+  let TW = 320, TH = 420, fish = [], food = [], bubbles = [];
+  const rand = (a,b)=>a + Math.random()*(b-a);
+
+  function currentDay(){ return Math.floor((Date.now() - state.born)/86400000) + 1; }
+  function tickState(){
+    const t = Date.now();
+    const hours = Math.max(0, t - state.lastTick) / 3600000;
+    state.fullness = Math.max(0, Math.min(100, state.fullness - hours * 3));
+    state.lastTick = t;
+  }
+  function save(){
+    tickState();
+    localStorage.setItem(storeKey, JSON.stringify(state));
+    updateUI();
+  }
+  function toast(msg){
+    notice.textContent = msg;
+    notice.classList.add('show');
+    clearTimeout(noticeTimer);
+    noticeTimer = setTimeout(()=>notice.classList.remove('show'), 1600);
+  }
+  function newFish(color){
+    return {x:rand(40, TW-40), y:rand(50, TH*0.78), vx:rand(20,36)*(Math.random()<0.5?-1:1), vy:rand(-9,9), scale:rand(0.76,1.14), color, phase:rand(0,6.2), turn:rand(2,7)};
+  }
+  function seedFish(){ fish = state.fishColors.map(newFish); }
+  function resizeTank(){
+    const rect = tankCanvas.getBoundingClientRect();
+    TW = Math.max(1, rect.width); TH = Math.max(1, rect.height);
+    const dpr = Math.min(devicePixelRatio || 1, 2);
+    tankCanvas.width = TW * dpr; tankCanvas.height = TH * dpr;
+    tctx.setTransform(dpr,0,0,dpr,0,0);
+    bubbles = Array.from({length:20},()=>({x:rand(12,TW-12), y:rand(0,TH), r:rand(1.4,4.8), v:rand(10,26)}));
+  }
+  function ellipse(ctx,x,y,rx,ry,fill){ ctx.beginPath(); ctx.ellipse(x,y,rx,ry,0,0,Math.PI*2); ctx.fillStyle = fill; ctx.fill(); }
+  function drawFish(f, t){
+    tctx.save();
+    tctx.translate(f.x, f.y);
+    tctx.scale((f.vx >= 0 ? 1 : -1) * f.scale, f.scale);
+    const wag = Math.sin(t*9 + f.phase) * 5;
+    tctx.fillStyle = f.color; tctx.globalAlpha = 0.78;
+    tctx.beginPath();
+    tctx.moveTo(-13,0); tctx.quadraticCurveTo(-25,-16-wag,-32,-11-wag); tctx.quadraticCurveTo(-26,0,-32,11+wag); tctx.quadraticCurveTo(-24,15+wag,-13,0); tctx.fill();
+    tctx.beginPath();
+    tctx.moveTo(-7,-8); tctx.quadraticCurveTo(-3,-21,11,-7); tctx.quadraticCurveTo(0,1,-7,-8); tctx.fill();
+    tctx.globalAlpha = 1;
+    const body = tctx.createLinearGradient(0,-12,0,12); body.addColorStop(0,'#fff7de'); body.addColorStop(.35,f.color); body.addColorStop(1,f.color);
+    ellipse(tctx,0,0,20,11,body); tctx.globalAlpha=.28; ellipse(tctx,-5,3,7,4,'#ffffff'); tctx.globalAlpha=1;
+    ellipse(tctx,12,-3,3.2,3.2,'#fff7e4'); ellipse(tctx,13,-3,1.7,2,'#1f3644');
+    tctx.restore();
+  }
+  function drawTank(t){
+    const g = tctx.createLinearGradient(0,0,0,TH);
+    g.addColorStop(0, state.night ? '#10273d' : '#2a7b8e'); g.addColorStop(.55, state.night ? '#0a2838' : '#175062'); g.addColorStop(1, state.night ? '#071b29' : '#123541');
+    tctx.fillStyle = g; tctx.fillRect(0,0,TW,TH);
+    for(let i=0;i<5;i++){
+      const x = TW*(i/4) + Math.sin(t*.35+i)*14;
+      tctx.fillStyle = state.night ? '#b8ddff08' : '#e8fff010';
+      tctx.beginPath(); tctx.moveTo(x-10,0); tctx.lineTo(x+18,0); tctx.lineTo(x+TW*.22,TH*.82); tctx.lineTo(x+TW*.08,TH*.82); tctx.fill();
+    }
+    tctx.fillStyle = state.night ? '#37484a' : '#7c8b72';
+    tctx.beginPath(); tctx.moveTo(0,TH*.91); tctx.bezierCurveTo(TW*.26,TH*.85,TW*.58,TH*.95,TW,TH*.88); tctx.lineTo(TW,TH); tctx.lineTo(0,TH); tctx.fill();
+    for(let i=0;i<9;i++){
+      const x = (i*.08 + (i<4 ? .04 : .24))*TW, base = TH*.94, len = TH*(.12+(i%3)*.04), sway = Math.sin(t*1.25+i)*10;
+      tctx.strokeStyle = i%2 ? '#487f6f' : '#74a28c'; tctx.lineWidth = 3+i%2; tctx.lineCap='round';
+      tctx.beginPath(); tctx.moveTo(x,base); tctx.bezierCurveTo(x-14,base-len*.35,x+sway+12,base-len*.7,x+sway,base-len); tctx.stroke();
+    }
+    for(let i=0;i<10;i++) ellipse(tctx, TW*(.06+i*.095), TH*(.955 + (i%2)*.017), 7+(i%3)*3, 4+(i%2)*1.8, i%2 ? '#9ea99c' : '#596f68');
+    for(const b of bubbles){ tctx.strokeStyle='#d2f8ff66'; tctx.lineWidth=1; tctx.beginPath(); tctx.arc(b.x+Math.sin(t+b.y*.04)*3, b.y, b.r, 0, Math.PI*2); tctx.stroke(); }
+    for(const p of food) ellipse(tctx, p.x, p.y, 2.5, 2.5, '#f1c16b');
+    for(const f of fish) drawFish(f,t);
+  }
+  function tankLoop(ms){
+    const t = ms / 1000; const dt = Math.min(.05, Math.max(0, (ms - tankLoop.prev)/1000 || .016)); tankLoop.prev = ms;
+    for(const p of food){ p.y = Math.min(TH*.82, p.y + 9*dt); p.age += dt; }
+    food = food.filter(p => p.age < 22);
+    for(const f of fish){
+      let target = null, dist = Infinity;
+      for(const p of food){ const d = Math.hypot(p.x-f.x,p.y-f.y); if(d<dist){ dist=d; target=p; } }
+      if(target){
+        const dx=target.x-f.x, dy=target.y-f.y;
+        if(dist<19){ food.splice(food.indexOf(target),1); tickState(); state.fullness = Math.min(100, state.fullness+4); save(); }
+        else { f.vx += (dx/dist*64 - f.vx) * Math.min(1, dt*3); f.vy += (dy/dist*64 - f.vy) * Math.min(1, dt*3); }
+      } else {
+        f.turn -= dt; if(f.turn < 0){ f.turn = rand(3,8); f.vx = rand(20,36)*(Math.random()<0.5?-1:1); f.vy = rand(-10,10); }
+        f.vy += Math.sin(t*2 + f.phase)*dt*3;
+      }
+      f.x += f.vx*dt; f.y += f.vy*dt;
+      const mx=Math.min(34,TW/4), ymin=24, ymax=TH*.84;
+      if(f.x<mx){f.x=mx;f.vx=Math.abs(f.vx)||25;} if(f.x>TW-mx){f.x=TW-mx;f.vx=-Math.abs(f.vx||25);} if(f.y<ymin){f.y=ymin;f.vy=Math.abs(f.vy);} if(f.y>ymax){f.y=ymax;f.vy=-Math.abs(f.vy);} }
+    for(const b of bubbles){ b.y -= b.v*dt; if(b.y < -8){ b.y = TH*.9; b.x = rand(12,TW-12); } }
+    drawTank(t);
+    requestAnimationFrame(tankLoop);
+  }
+  tankLoop.prev = performance.now();
+
+  function feedFish(x, y){
+    if(food.length > 28){ toast('还有鱼粮没吃完哦'); return; }
+    tickState(); if(state.fullness >= 99){ toast('小鱼已经吃饱啦'); return; }
+    for(let i=0;i<5;i++) food.push({x:Math.max(8,Math.min(TW-8, x + rand(-18,18))), y:Math.max(8, Math.min(TH*.8, y + rand(-8,8))), age:0});
+    state.feeds++; save(); toast('鱼粮来啦！');
+  }
+
+  function updateUI(){
+    $('fishCount').textContent = state.fishColors.length + ' 条';
+    $('fullnessText').textContent = Math.round(state.fullness) + '%';
+    $('fullnessBar').style.width = state.fullness + '%';
+    $('feedCount').textContent = state.feeds + ' 次';
+    $('lightBtn').textContent = state.night ? '切换日景' : '切换夜景';
+    $('topChip').textContent = state.view === 'aquarium' ? `第 ${currentDay()} 天` : `${state.fishColors.length} / 100`;
+    $('screenTitle').textContent = state.view === 'aquarium' ? '小小鱼缸' : '钓鱼地图';
+    $('screenSubtitle').textContent = state.view === 'aquarium' ? 'Little Aquarium · slow life' : 'Fishing World · pixel route';
+    $('tankCapacity').textContent = `${state.fishColors.length} / 100`;
+    const dexDiscovered = locations.reduce((s,l)=>s+l.discovered,0);
+    const dexTotal = locations.reduce((s,l)=>s+l.total,0);
+    $('dexCount').textContent = `${dexDiscovered} / ${dexTotal}`;
+    const current = locations.find(l=>l.id===state.selectedLocation) || locations[0];
+    $('currentName').textContent = current.name;
+    $('currentType').textContent = `${current.type} · ${current.hint}`;
+    $('currentMeta').textContent = `已发现 ${current.discovered} / ${current.total} · 特色：${current.specialty}`;
+    tabAquarium.classList.toggle('active', state.view === 'aquarium');
+    tabMap.classList.toggle('active', state.view === 'map');
+    aquariumScreen.classList.toggle('active', state.view === 'aquarium');
+    mapScreen.classList.toggle('active', state.view === 'map');
+    renderLocationCards();
+    drawWorldMap();
+  }
+
+  function setView(view){ state.view = view; save(); }
+  tabAquarium.addEventListener('click', ()=>setView('aquarium'));
+  tabMap.addEventListener('click', ()=>setView('map'));
+
+  $('feedBtn').addEventListener('click', ()=>feedFish(TW*.5, TH*.18));
+  $('addFishBtn').addEventListener('click', ()=>{
+    if(state.fishColors.length >= 12){ toast('鱼缸最多住 12 条小鱼'); return; }
+    const c = colorPool[state.fishColors.length % colorPool.length];
+    state.fishColors.push(c); fish.push(newFish(c)); save(); toast('欢迎新朋友！');
+  });
+  $('lightBtn').addEventListener('click', ()=>{ state.night = !state.night; save(); });
+  $('startFishingBtn').addEventListener('click', ()=>{
+    const current = locations.find(l=>l.id===state.selectedLocation) || locations[0];
+    toast(`已选择 ${current.name}，下一步可以接入真正的钓鱼玩法`);
+  });
+  tankCanvas.addEventListener('pointerdown', e=>{ const r = tankCanvas.getBoundingClientRect(); feedFish(e.clientX-r.left, e.clientY-r.top); });
+  window.addEventListener('resize', resizeTank);
+
+  // location cards and pixel icons
+  function pixel(ctx, x, y, color, s=4){ ctx.fillStyle = color; ctx.fillRect(x*s, y*s, s, s); }
+  function drawIconToCanvas(canvas, kind){
+    const ctx = canvas.getContext('2d'); const s = 4; ctx.clearRect(0,0,32,32);
+    const p = (x,y,c)=>pixel(ctx,x,y,c,4);
+    if(kind==='river'){
+      [[1,5],[1,6],[2,4],[2,5],[2,6],[3,4],[4,5],[5,5],[5,6],[6,4],[6,5]].forEach(([x,y])=>p(x,y,'#6fd0ff')); [[0,1],[1,1],[1,2],[6,1],[6,2],[7,2]].forEach(([x,y])=>p(x,y,'#7ed686')); }
+    if(kind==='mountain'){
+      [[1,5],[2,4],[3,3],[4,2],[4,3],[4,4],[5,3],[6,4],[7,5],[2,5],[3,4],[5,4],[6,5]].forEach(([x,y])=>p(x,y,'#a6b4d0')); [[4,1],[3,2],[5,2]].forEach(([x,y])=>p(x,y,'#ffffff')); [[0,6],[1,6],[2,6],[6,6],[7,6]].forEach(([x,y])=>p(x,y,'#70c678')); }
+    if(kind==='pond'){
+      [[2,5],[3,4],[4,4],[5,4],[6,5],[5,6],[4,6],[3,6]].forEach(([x,y])=>p(x,y,'#6fd0ff')); [[1,2],[1,3],[2,2],[6,2],[6,3],[7,2]].forEach(([x,y])=>p(x,y,'#84d98b')); }
+    if(kind==='sea'){
+      for(let x=0;x<8;x++) p(x,5+(x%2),'#72d2ff'); [[1,2],[2,2],[3,2],[2,1],[2,3]].forEach(([x,y])=>p(x,y,'#fff0a0')); }
+    if(kind==='forest'){
+      [[1,5],[2,4],[2,5],[2,6],[3,3],[3,4],[3,5],[3,6],[4,4],[4,5],[4,6],[5,5],[6,4],[6,5],[6,6]].forEach(([x,y])=>p(x,y,'#6fd47f')); [[3,7],[6,7]].forEach(([x,y])=>p(x,y,'#8d5d3e')); }
+    if(kind==='cave'){
+      [[1,5],[1,6],[2,4],[2,5],[2,6],[3,3],[3,4],[4,3],[5,4],[6,4],[6,5],[6,6],[7,6]].forEach(([x,y])=>p(x,y,'#9aa4b6')); [[3,5],[4,4],[4,5],[5,5]].forEach(([x,y])=>p(x,y,'#111827')); [[6,2],[7,1],[7,2]].forEach(([x,y])=>p(x,y,'#86e0ff')); }
+    if(kind==='island'){
+      [[1,6],[2,6],[3,6],[4,6],[5,6],[6,6],[2,5],[3,5],[4,5],[5,5]].forEach(([x,y])=>p(x,y,'#eecb77')); [[5,2],[5,3],[5,4],[4,3],[6,3],[4,2],[6,2]].forEach(([x,y])=>p(x,y,'#7ad37f')); [[5,5]].forEach(([x,y])=>p(x,y,'#8a603f')); }
+    if(kind==='submarine'){
+      [[1,5],[2,4],[3,4],[4,4],[5,4],[6,5],[2,5],[3,5],[4,5],[5,5],[2,6],[3,6],[4,6],[5,6]].forEach(([x,y])=>p(x,y,'#ffd36c')); [[6,3],[7,3],[7,4]].forEach(([x,y])=>p(x,y,'#9bc0ff')); [[1,1],[2,1],[2,2],[3,2]].forEach(([x,y])=>p(x,y,'#d3e2ff')); }
+    ctx.strokeStyle = '#0b1020'; ctx.lineWidth = 2; ctx.strokeRect(1,1,30,30);
+  }
+  function renderLocationCards(){
+    const wrap = $('locationCards');
+    wrap.innerHTML = '';
+    for(const loc of locations){
+      const card = document.createElement('div'); card.className = 'card' + (loc.id === state.selectedLocation ? ' selected' : '');
+      card.dataset.id = loc.id;
+      card.innerHTML = `<div class="iconbox"><canvas width="32" height="32"></canvas></div><div><h4>${loc.name}</h4><div class="type">${loc.type} · ${loc.hint}</div><div class="progress">图鉴进度 ${loc.discovered} / ${loc.total}</div></div>`;
+      card.addEventListener('click', ()=>{ state.selectedLocation = loc.id; save(); });
+      wrap.appendChild(card);
+      drawIconToCanvas(card.querySelector('canvas'), loc.icon);
+    }
+  }
+
+  // world map
+  const worldMap = $('worldMap');
+  const wctx = worldMap.getContext('2d');
+  const MAP_W = 320, MAP_H = 176, SCALE=4;
+  function block(x,y,w,h,c){ wctx.fillStyle = c; wctx.fillRect(x,y,w,h); }
+  function drawWorldMap(){
+    wctx.imageSmoothingEnabled = false;
+    block(0,0,MAP_W,MAP_H,'#1a3f6d');
+    // ocean pattern
+    for(let y=0;y<MAP_H;y+=16) for(let x=(y/16)%2?8:0;x<MAP_W;x+=16) block(x,y,8,4,'#22517f');
+    // main land masses
+    block(18,24,110,112,'#73b25f'); block(110,30,70,90,'#7dc16a'); block(180,54,92,78,'#8ccd71'); block(252,34,36,38,'#90d578');
+    // beaches
+    block(232,112,42,18,'#e6c56b'); block(258,72,26,12,'#e6c56b'); block(110,132,24,12,'#e6c56b');
+    // lakes & rivers
+    block(72,92,54,12,'#6fcdf7'); block(82,74,16,28,'#6fcdf7'); block(136,48,24,18,'#6fcdf7'); block(116,56,12,44,'#6fcdf7');
+    // forest patches
+    [[34,42],[44,50],[56,44],[42,66],[34,78],[28,90]].forEach(([x,y])=>block(x,y,10,10,'#4f8647'));
+    // mountain strip
+    [[138,46],[150,38],[162,44],[172,56],[184,50],[194,60]].forEach(([x,y])=>{ block(x,y,10,10,'#a4b4c7'); block(x+2,y-4,6,4,'#ffffff'); });
+    // paths
+    block(86,102,60,4,'#8b6a43'); block(144,102,4,16,'#8b6a43'); block(148,118,94,4,'#8b6a43'); block(224,42,4,80,'#8b6a43');
+    // border
+    wctx.strokeStyle = '#0b1020'; wctx.lineWidth = 8; wctx.strokeRect(0,0,MAP_W,MAP_H);
+    // markers
+    const blink = Math.floor(Date.now()/400)%2===0;
+    for(const loc of locations){
+      const selected = loc.id===state.selectedLocation;
+      block(loc.x-4, loc.y-4, 8, 8, selected ? (blink ? '#ffd86b' : '#fff7ba') : '#d7ebff');
+      block(loc.x-2, loc.y-2, 4, 4, selected ? '#ff6d6d' : '#2a385d');
+      if(selected){ wctx.strokeStyle='#ffffff'; wctx.lineWidth=2; wctx.strokeRect(loc.x-8, loc.y-8, 16, 16); }
+    }
+  }
+  worldMap.addEventListener('pointerdown', e=>{
+    const r = worldMap.getBoundingClientRect();
+    const x = (e.clientX-r.left) * (worldMap.width / r.width);
+    const y = (e.clientY-r.top) * (worldMap.height / r.height);
+    let picked = null, best = Infinity;
+    for(const loc of locations){ const d = Math.hypot(x-loc.x, y-loc.y); if(d<best){ best=d; picked=loc; } }
+    if(picked && best < 18){ state.selectedLocation = picked.id; save(); }
+  });
+
+  // init
+  resizeTank(); seedFish(); updateUI(); requestAnimationFrame(tankLoop);
+  setInterval(()=>{ drawWorldMap(); }, 400);
+  setInterval(save, 30000);
+  document.addEventListener('visibilitychange', ()=>save());
+  window.addEventListener('pagehide', save);
+  if('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('./sw.js').catch(()=>{});
+})();
+</script>
+</body>
+</html>
