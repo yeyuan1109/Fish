@@ -68,6 +68,8 @@ header,section,#tank{min-width:0;max-width:100%}
 button{min-width:0;touch-action:manipulation}
 .name-row input{font-size:16px}
 canvas{touch-action:none}
+.life-field{grid-column:1/-1}
+.modal{max-height:100%;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y}
 </style>
 </head>
 <body>
@@ -92,17 +94,18 @@ canvas{touch-action:none}
         </div>
       </div>
       <div class="modal-grid">
+        <div class="field"><label>品种</label><strong id="fishSpecies">-</strong></div>
         <div class="field"><label>性别</label><strong id="fishGender">-</strong></div>
-        <div class="field"><label>体型</label><strong id="fishSize">-</strong></div>
-        <div class="field"><label>占用空间</label><strong id="fishSpace">-</strong></div>
-        <div class="field"><label>剩余寿命</label><strong id="fishLife">-</strong></div>
+        <div class="field"><label>体长</label><strong id="fishSize">-</strong></div>
+        <div class="field"><label>性格</label><strong id="fishPersonality">-</strong></div>
+        <div class="field life-field"><label>剩余寿命</label><strong id="fishLife">-</strong></div>
       </div>
       <div class="wide">
         <label>饥饿状态</label>
         <strong id="fishHunger">-</strong>
         <div class="feedline"><i id="fishMealBar" style="width:0%"></i></div>
         <small id="fishMealText">-</small>
-        <div class="legend"><span id="fishNeedText">-</span><span id="fishColorText">-</span></div>
+        
       </div>
       <div class="close-row">
         <button class="subtle" id="closeModal">关闭</button>
@@ -127,6 +130,36 @@ canvas{touch-action:none}
 const $=id=>document.getElementById(id),canvas=$('scene'),ctx=canvas.getContext('2d',{alpha:false}),key='little-aquarium-v1',PIXEL=3,CAPACITY=100,MAX_SIZE=5,DAY=86400000,GROWTH_INTERVAL=DAY,HUNGER_STEP=4*3600000;
 ctx.imageSmoothingEnabled=false;
 const palette=['#f5b96d','#ef8c79','#8bd4b1','#9fb2ff','#f2df98','#efb4d6','#83c7ec'];
+// Original aquarium species and game-balanced adult lengths in meters.
+const species=[
+{id:'anchovy',name:'鳀鱼',min:.09,max:.18,c:'#b5cbd2',accent:'#e8eef0',shape:'slim'},
+{id:'sardine',name:'沙丁鱼',min:.15,max:.32,c:'#91bdd4',accent:'#e2e6dc',shape:'slim'},
+{id:'sunfish',name:'太阳鱼',min:.15,max:.38,c:'#e9ad59',accent:'#efce80',shape:'round'},
+{id:'perch',name:'河鲈',min:.20,max:.50,c:'#a8bb67',accent:'#536e54',shape:'striped'},
+{id:'carp',name:'鲤鱼',min:.35,max:.90,c:'#b99a6c',accent:'#e9c589',shape:'carp'},
+{id:'trout',name:'虹鳟鱼',min:.26,max:.66,c:'#83b5a5',accent:'#e38ea3',shape:'trout'},
+{id:'salmon',name:'鲑鱼',min:.50,max:1.00,c:'#c18c9d',accent:'#efb9b0',shape:'trout'},
+{id:'bass',name:'大嘴鲈鱼',min:.28,max:.79,c:'#849e71',accent:'#405e51',shape:'bass'},
+{id:'catfish',name:'鲶鱼',min:.45,max:1.25,c:'#9d9eab',accent:'#d4c4b1',shape:'catfish'},
+{id:'pike',name:'狗鱼',min:.40,max:1.05,c:'#749b75',accent:'#d0d78b',shape:'long'},
+{id:'eel',name:'鳗鱼',min:.30,max:1.55,c:'#ad906b',accent:'#ead39b',shape:'eel'},
+{id:'puffer',name:'河豚',min:.10,max:.48,c:'#ebc77a',accent:'#fff1ca',shape:'puffer'}
+];
+const personalities=[
+{name:'活泼',speed:1.35,turn:.65},
+{name:'温顺',speed:.82,turn:1.30},
+{name:'胆小',speed:1.12,turn:.75},
+{name:'好奇',speed:1.10,turn:.85},
+{name:'悠闲',speed:.65,turn:1.55},
+{name:'勇敢',speed:1.20,turn:1.05},
+{name:'安静',speed:.75,turn:1.45},
+{name:'调皮',speed:1.40,turn:.60}
+];
+const speciesOf=f=>species.find(x=>x.id===f.species)||species[0];
+const personalityOf=f=>personalities.find(x=>x.name===f.personality)||personalities[1];
+function hashFish(value){let n=2166136261;for(const ch of String(value)){n=Math.imul(n^ch.charCodeAt(0),16777619)}return n>>>0}
+function lengthMeters(f){return Math.max(.01,f.adultLength*(.2+.2*(f.size-1)))}
+function lengthLabel(f){return lengthMeters(f).toFixed(2)+' 米'}
 const namesA=['泡泡','小橘','豆豆','阿福','波奇','果冻','点点','糖糖','芽芽','团子','奶酪','小麦','海盐','云朵'];
 const namesB=['莓莓','可可','桃桃','琥珀','米粒','露露','悠悠','糯米','布丁','莓果','星星','栗子','铃兰','小葵'];
 const colorsByName={};
@@ -144,7 +177,10 @@ function fishRatio(f){return clamp((f.meal||0)/mealNeeded(f.size),0,1)}
 function usedSpace(){return state.fish.reduce((n,f)=>n+(f.size||1),0)}
 function randomGender(){return Math.random()<0.5?'雄':'雌'}
 function randomName(gender){const pool=gender==='雄'?namesA:namesB;return pool[randInt(0,pool.length-1)]}
-function createFish(color,baseTime=Date.now()){const gender=randomGender();const lifeDays=randInt(12,28);return {id:'f'+Math.random().toString(36).slice(2,10),c:color||palette[randInt(0,palette.length-1)],gender,name:randomName(gender),size:1,nextGrowth:baseTime+GROWTH_INTERVAL,expireAt:baseTime+lifeDays*DAY,meal:0,hungerTick:baseTime}}
+function createFish(color,baseTime=Date.now()){
+  const gender=randomGender(),lifeDays=randInt(12,28),sp=species[randInt(0,species.length-1)],person=personalities[randInt(0,personalities.length-1)];
+  return {id:'f'+Math.random().toString(36).slice(2,10),c:color||sp.c,species:sp.id,personality:person.name,adultLength:Math.round(rand(sp.min,sp.max)*100)/100,gender,name:randomName(gender),size:1,nextGrowth:baseTime+GROWTH_INTERVAL,expireAt:baseTime+lifeDays*DAY,meal:0,hungerTick:baseTime}
+}
 function migrateFish(raw,index){const t=Date.now();
   if(typeof raw==='string'){
     const f=createFish(raw,t);f.meal=Math.round(mealNeeded(f.size)*((Number(state.full)||85)/100));return f;
@@ -162,6 +198,10 @@ function migrateFish(raw,index){const t=Date.now();
     meal: Math.floor(Number(raw?.meal)),
     hungerTick: Number.isFinite(raw?.hungerTick)&&raw.hungerTick>0?raw.hungerTick:t
   };
+  const seed=hashFish(f.id),sp=species.find(x=>x.id===raw?.species)||species[seed%species.length];
+  f.species=sp.id;
+  f.personality=personalities.some(p=>p.name===raw?.personality)?raw.personality:personalities[hashFish(f.id+'-personality')%personalities.length].name;
+  f.adultLength=Number.isFinite(raw?.adultLength)&&raw.adultLength>0?raw.adultLength:Math.round((sp.min+(sp.max-sp.min)*(hashFish(f.id+'-length')/4294967295))*100)/100;
   if(!Number.isFinite(f.meal)){
     const ratio=(typeof raw?.full==='number'?raw.full:(typeof state.full==='number'?state.full:85))/100;
     f.meal=Math.round(mealNeeded(size)*clamp(ratio,0,1));
@@ -169,7 +209,7 @@ function migrateFish(raw,index){const t=Date.now();
   f.meal=clamp(f.meal,0,mealNeeded(f.size));
   return f;
 }
-if(!Array.isArray(state.fish)||!state.fish.length){state.fish=Array.from({length:5},(_,i)=>createFish(palette[i%palette.length],now));}
+if(!Array.isArray(state.fish)||!state.fish.length){state.fish=Array.from({length:5},(_,i)=>createFish(undefined,now));}
 state.fish=state.fish.map(migrateFish);
 function tickState(){
   const t=Date.now();
@@ -196,7 +236,7 @@ function remainingDays(f){return Math.max(5,Math.ceil((f.expireAt-Date.now())/DA
 function hungerText(f){const ratio=fishRatio(f);if(ratio>=1)return '吃饱了';if(ratio>=.7)return '有点撑';if(ratio>=.35)return '还想再吃';return '很饿';}
 function mealStatus(f){const need=mealNeeded(f.size),eat=clamp(Math.floor(f.meal||0),0,need);return {need,eat,left:Math.max(0,need-eat),percent:Math.round(eat/need*100)}}
 let displayFish=[],food=[],bubbles=[],W=300,H=420,SCALE=2,logicalW=150,logicalH=210;
-function newDisplayFish(record){return {record,x:rand(20,130),y:rand(20,145),vx:Math.random()<.5?-1:1,vy:rand(-.15,.15),speed:rand(.35,.7),turn:rand(2,6),frame:Math.random()<.5?0:1,p:rand(0,9999)}}
+function newDisplayFish(record){return {record,x:rand(20,130),y:rand(20,145),vx:Math.random()<.5?-1:1,vy:rand(-.15,.15),speed:rand(.35,.7)*personalityOf(record).speed,turn:rand(2,6)*personalityOf(record).turn,frame:Math.random()<.5?0:1,p:rand(0,9999)}}
 function rebuildDisplayFish(){const byId=new Map(displayFish.map(f=>[f.record.id,f]));displayFish=state.fish.map(rec=>{const ex=byId.get(rec.id);if(ex){ex.record=rec;return ex;}return newDisplayFish(rec);});}
 function resize(){const r=canvas.getBoundingClientRect();W=Math.max(1,r.width);H=Math.max(1,r.height);logicalW=Math.max(120,Math.floor(W/(PIXEL*1.3)));logicalH=Math.max(160,Math.floor(H/(PIXEL*1.3)));SCALE=Math.max(2,Math.floor(Math.min(W/logicalW,H/logicalH)));canvas.width=logicalW*1;canvas.height=logicalH*1;ctx.setTransform(1,0,0,1,0,0);ctx.imageSmoothingEnabled=false;bubbles=Array.from({length:18},()=>({x:rand(2,logicalW-2),y:rand(0,logicalH),v:rand(.15,.4)}));}
 resize();window.addEventListener('resize',resize);if(window.ResizeObserver)new ResizeObserver(resize).observe($('tank'));rebuildDisplayFish();
@@ -219,14 +259,13 @@ function renderModal(){
   $('fishTitle').textContent=(f.name||'鱼儿')+' 的资料';
   $('fishName').value=f.name||'';
   $('fishGender').textContent=f.gender;
-  $('fishSize').textContent=String(f.size);
-  $('fishSpace').textContent=f.size+' 格';
+  $('fishSpecies').textContent=speciesOf(f).name;
+  $('fishSize').textContent=lengthLabel(f);
+  $('fishPersonality').textContent=f.personality;
   $('fishLife').textContent=remainingDays(f)+' 天';
   $('fishHunger').textContent=hungerText(f);
   $('fishMealBar').style.width=meal.percent+'%';
   $('fishMealText').textContent='已吃 '+meal.eat+' / '+meal.need+' 口 · 还需要 '+meal.left+' 口';
-  $('fishNeedText').textContent='体型 '+f.size+' 需要 '+meal.need+' 口食物';
-  $('fishColorText').textContent='颜色：'+(colorsByName[f.c]||'像素色');
 }
 $('closeModal').addEventListener('click',closeModal);
 $('modalWrap').addEventListener('click',e=>{if(e.target===$('modalWrap'))closeModal()});
@@ -249,24 +288,41 @@ function drawBackground(t){
 }
 function drawBubble(b){pixelRect(b.x,b.y,2,2,'#d7f5ff');pixelRect(b.x+1,b.y+1,1,1,'#9bd1eb');}
 function drawFood(p){pixelRect(p.x,p.y,2,2,'#e2bf6a');pixelRect(p.x+1,p.y,1,1,'#b8883b');}
+function fishDimensions(f){
+  const shape=speciesOf(f).shape;
+  const lengthFactor=Math.max(.78,Math.min(1.35,.85+Math.sqrt(lengthMeters(f))*.45));
+  let w=8+f.size*2,h=4+f.size;
+  if(['slim','long','eel'].includes(shape)){w+=shape==='eel'?5:3;h-=shape==='eel'?2:1}
+  if(['round','puffer','carp'].includes(shape)){h+=shape==='puffer'?4:2}
+  return {w:Math.round(w*lengthFactor),h:Math.max(3,Math.round(h*lengthFactor)),tail:3+Math.floor(f.size/2)};
+}
 function drawFish(df,t){
-  const f=df.record,size=f.size,dir=df.vx>=0?1:-1,baseX=px(df.x),baseY=px(df.y);
-  const bodyW=8+size*2,bodyH=4+size,tailW=3+Math.floor(size/2),tailShift=(Math.sin(t*10+df.p)>0?1:0),half=Math.floor(bodyW/2);
-  ctx.save();
-  ctx.translate(baseX,baseY);
-  if(dir<0){ctx.scale(-1,1)}
-  pixelRect(-half,-1,bodyW,bodyH,f.c);
-  pixelRect(-half+1,-2,bodyW-2,1,'#fff3c5');
-  pixelRect(-half+1,bodyH-1,bodyW-3,1,'#d6766d');
-  pixelRect(-half-tailW,-1-tailShift,tailW,2,'#f7d788');
-  pixelRect(-half-tailW,1+tailShift,tailW,2,'#f7d788');
-  pixelRect(-1,-3,3,2,'#ffe5a2');
-  pixelRect(half-2,0,1,1,'#11252f');
-  pixelRect(half-3,1,1,1,'#11252f');
-  if(selectedId===f.id){ctx.strokeStyle='#fff6c8';ctx.lineWidth=1;ctx.strokeRect(-half-3,-6,bodyW+8,bodyH+10);}
+  const f=df.record,sp=speciesOf(f),shape=sp.shape,dim=fishDimensions(f),dir=df.vx>=0?1:-1,baseX=px(df.x),baseY=px(df.y);
+  const w=dim.w,h=dim.h,tail=dim.tail,half=Math.floor(w/2),top=-Math.floor(h/2),wag=Math.sin(t*10+df.p)>0?1:0,accent=sp.accent,body=f.c||sp.c;
+  ctx.save();ctx.translate(baseX,baseY);if(dir<0)ctx.scale(-1,1);
+  if(shape==='eel'){
+    for(let i=0;i<w;i++){const y=Math.round(Math.sin(t*5+i*.5+df.p)*1.5);pixelRect(-half+i,y-1,1,h,body);pixelRect(-half+i,y+h-2,1,1,accent)}
+  }else{
+    pixelRect(-half,top+1,w,h-2,body);
+    pixelRect(-half+2,top,w-4,1,body);
+    pixelRect(-half+2,top+h-1,w-4,1,accent);
+    pixelRect(-half-tail, -2-wag,tail,2,accent);
+    pixelRect(-half-tail, 1+wag,tail,2,accent);
+    pixelRect(-half-tail+1,-1,tail-1,2,body);
+    if(shape!=='slim')pixelRect(-Math.floor(w/4),top-2,Math.max(3,Math.floor(w/3)),2,accent);
+    if(shape==='striped')for(let i=-half+3;i<half-2;i+=3)pixelRect(i,top+1,1,Math.max(2,h-3),accent);
+    if(shape==='trout'){pixelRect(-half+1,0,w-3,1,accent);for(let i=-half+3;i<half-2;i+=3)pixelRect(i,top+1,1,1,'#52615b')}
+    if(shape==='bass')pixelRect(-half+1,0,w-3,1,accent);
+    if(shape==='long'||shape==='puffer')for(let i=-half+2;i<half-2;i+=3)pixelRect(i,top+2,1,1,accent);
+    if(shape==='carp')for(let i=-half+3;i<half-2;i+=3)pixelRect(i,top+2,1,1,accent);
+    if(shape==='catfish'||shape==='carp'){pixelRect(half-1,1,3,1,accent);if(shape==='catfish')pixelRect(half-1,2,4,1,accent)}
+    if(shape==='puffer'){pixelRect(-half+3,top-1,w-6,1,accent);pixelRect(-half+3,top+h,w-6,1,accent);}
+  }
+  pixelRect(half-2,-1,1,1,'#11252f');
+  if(selectedId===f.id){ctx.strokeStyle='#fff6c8';ctx.lineWidth=1;ctx.strokeRect(-half-tail-2,top-4,w+tail+7,h+8);}
   ctx.restore();
 }
-function fishHit(df,x,y){const size=df.record.size,w=8+size*2,h=6+size;return x>=df.x-w&&x<=df.x+w&&y>=df.y-h&&y<=df.y+h;}
+function fishHit(df,x,y){const d=fishDimensions(df.record),w=Math.ceil(d.w/2)+d.tail+2,h=Math.ceil(d.h/2)+3;return x>=df.x-w&&x<=df.x+w&&y>=df.y-h&&y<=df.y+h;}
 canvas.addEventListener('pointerdown',e=>{
   const r=canvas.getBoundingClientRect();
   const x=(e.clientX-r.left)/(r.width/logicalW);
@@ -278,7 +334,7 @@ $('feed').onclick=()=>feedAt(logicalW*.5,logicalH*.18);
 $('add').onclick=()=>{
   tickState();
   if(usedSpace()+1>CAPACITY){showToast('鱼缸容量不够啦');save();return;}
-  const fish=createFish(palette[state.fish.length%palette.length],Date.now());
+  const fish=createFish(undefined,Date.now());
   state.fish.push(fish);displayFish.push(newDisplayFish(fish));save();showToast('有新小鱼加入！');
 };
 function feedFish(f){const need=mealNeeded(f.size);if((f.meal||0)>=need)return false;f.meal=Math.min(need,(f.meal||0)+1);f.hungerTick=Date.now();return true;}
@@ -292,14 +348,14 @@ function loop(ms){
     let target=null,best=1e9;
     for(const p of food){const d=Math.hypot(p.x-df.x,p.y-df.y);if(d<best&&mealStatus(f).left>0){best=d;target=p;}}
     if(target){const dx=target.x-df.x,dy=target.y-df.y,len=Math.max(.001,Math.hypot(dx,dy));df.vx=Math.sign(dx)||df.vx;df.x+=dx/len*df.speed*2.3;df.y+=dy/len*df.speed*2.1;if(best<3+f.size){food.splice(food.indexOf(target),1);if(feedFish(f)){save();if(selectedId===f.id)renderModal();}}}
-    else{df.turn-=dt;if(df.turn<=0){df.turn=rand(2,6);df.vx=Math.random()<.5?-1:1;df.vy=rand(-.16,.16);}df.x+=df.vx*df.speed;df.y+=Math.sin(t*2+df.p)*.18+df.vy;}
-    const margin=8+f.size*2;if(df.x<margin){df.x=margin;df.vx=1;}if(df.x>logicalW-margin){df.x=logicalW-margin;df.vx=-1;}if(df.y<10){df.y=10;}if(df.y>logicalH-28){df.y=logicalH-28;}
+    else{df.turn-=dt;if(df.turn<=0){df.turn=rand(2,6)*personalityOf(f).turn;df.vx=Math.random()<.5?-1:1;df.vy=rand(-.16,.16);}df.x+=df.vx*df.speed;df.y+=Math.sin(t*2+df.p)*.18+df.vy;}
+    const d=fishDimensions(f),margin=Math.ceil(d.w/2)+d.tail+3;if(df.x<margin){df.x=margin;df.vx=1;}if(df.x>logicalW-margin){df.x=logicalW-margin;df.vx=-1;}if(df.y<10){df.y=10;}if(df.y>logicalH-28){df.y=logicalH-28;}
   }
   for(const b of bubbles){b.y-=b.v;if(b.y<-3){b.y=logicalH-14;b.x=rand(2,logicalW-2);}}
   drawBackground(t);for(const b of bubbles)drawBubble(b);for(const p of food)drawFood(p);for(const df of displayFish)drawFish(df,t);
   requestAnimationFrame(loop);
 }
-update();requestAnimationFrame(loop);setInterval(()=>{tickState();save();},30000);document.addEventListener('visibilitychange',()=>{tickState();save();});window.addEventListener('pagehide',()=>{tickState();save();});if('serviceWorker' in navigator && location.protocol!=='file:')navigator.serviceWorker.register('./sw.js').catch(()=>{});
+save();requestAnimationFrame(loop);setInterval(()=>{tickState();save();},30000);document.addEventListener('visibilitychange',()=>{tickState();save();});window.addEventListener('pagehide',()=>{tickState();save();});if('serviceWorker' in navigator && location.protocol!=='file:')navigator.serviceWorker.register('./sw.js').catch(()=>{});
 })();
 </script>
 </body>
