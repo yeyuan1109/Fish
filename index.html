@@ -70,6 +70,28 @@ button{min-width:0;touch-action:manipulation}
 canvas{touch-action:none}
 .life-field{grid-column:1/-1}
 .modal{max-height:100%;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y}
+
+/* V1.3.0: river fishing scene */
+#count{padding:9px 12px;white-space:nowrap}
+#river{position:absolute;inset:0;z-index:8;background:#102833;display:flex;flex-direction:column;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);overflow:hidden}
+#river header{flex:none}
+#river .river-art{flex:1;min-height:100px;display:flex;align-items:stretch;background:#a3c7c5;overflow:hidden}
+#river .river-art svg{width:100%;height:100%;display:block;shape-rendering:crispEdges}
+#river .river-controls{flex:none;max-height:65%;overflow:auto;overscroll-behavior:contain;touch-action:pan-y;padding:12px 14px 15px;border-top:4px solid #294c59}
+#river .rod-label{display:block;font-size:11px;color:#b5d3d0;margin-bottom:6px}
+#rodSelect{width:100%;font:inherit;font-size:16px;padding:10px;color:#fff6c8;background:#264453;border:3px solid #6d92a0;border-radius:0}
+#rodHint{font-size:11px;color:#b5d3d0;margin:7px 0 12px;line-height:1.5}
+#catchCard{margin:0 0 12px;padding:10px;background:#264453;border:3px solid #93b3bd;box-shadow:0 4px 0 #0d2129}
+#catchCard h2{font-size:17px;margin:0 0 8px;color:#fff6c8}
+#catchCard .modal-grid{margin:0 0 6px;gap:5px}
+#catchCard .field{padding:5px 7px}
+#catchCard .field strong{font-size:13px}
+#catchStatus{font-size:12px;color:#b5d3d0;line-height:1.5;margin:5px 0}
+#river .actions{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+#river .actions .primary{grid-column:1/-1}
+#river .water-wave{animation:riverFlow 5s linear infinite}
+@keyframes riverFlow{0%,100%{transform:translateX(0)}50%{transform:translateX(7px)}}
+@media(prefers-reduced-motion:reduce){#river .water-wave{animation:none}}
 </style>
 </head>
 <body>
@@ -79,7 +101,7 @@ canvas{touch-action:none}
     <h1>小小鱼缸</h1>
     <small id="day">像素鱼缸 · 慢慢长大</small>
   </div>
-  <span class="tag" id="count">5 条小鱼</span>
+  <button type="button" class="tag" id="count">去钓鱼</button>
 </header>
 <div id="tank">
   <canvas id="scene" aria-label="像素鱼缸，点击小鱼查看资料"></canvas>
@@ -98,7 +120,7 @@ canvas{touch-action:none}
         <div class="field"><label>性别</label><strong id="fishGender">-</strong></div>
         <div class="field"><label>体长</label><strong id="fishSize">-</strong></div>
         <div class="field"><label>性格</label><strong id="fishPersonality">-</strong></div>
-        <div class="field life-field"><label>剩余寿命</label><strong id="fishLife">-</strong></div>
+        <div class="field"><label>剩余寿命</label><strong id="fishLife">-</strong></div><div class="field"><label>稀有度</label><strong id="fishRarity">-</strong></div>
       </div>
       <div class="wide">
         <label>饥饿状态</label>
@@ -124,6 +146,58 @@ canvas{touch-action:none}
     <button id="add">新小鱼</button>
   </div>
 </section>
+<div id="river" class="hidden" aria-hidden="true">
+  <header><div><h1>河边钓鱼</h1><small id="riverCapacity">鱼缸容量</small></div><button id="riverBackTop" class="tag" type="button">返回鱼缸</button></header>
+  <div class="river-art">
+    <svg viewBox="0 0 160 112" preserveAspectRatio="xMidYMid slice" aria-label="像素风河岸，主角正拿着鱼竿" role="img">
+      <path fill="#a8d5d5" d="M0 0H160V112H0z"/>
+      <path fill="#f8e9b4" d="M119 9h14v14h-14z"/>
+      <path fill="#e4eee0" d="M12 15h17v4h8v5H5v-5h7z M77 8h15v5h10v4H69v-4h8z"/>
+      <path fill="#779f8a" d="M0 40h10V31h12v-8h12v9h14v8h17v-7h12v-9h12v8h14v8h20v-9h11v-7h12v8h14v18H0z"/>
+      <path fill="#4f8274" d="M0 45h160v15H0z"/>
+      <path fill="#2e7790" d="M0 54h160v58H0z"/>
+      <path fill="#3f8da0" d="M0 64h160v5H0z M0 79h160v4H0z M0 99h160v6H0z"/>
+      <g class="water-wave" fill="#a5d7cd" opacity=".65"><path d="M66 59h23v2H66z M106 74h30v2h-30z M76 88h16v2H76z M129 95h20v2h-20z M84 105h27v2H84z"/></g>
+      <path fill="#a5a478" d="M0 53h42v8h12v9h7v10h-8v8h8v24H0z"/>
+      <path fill="#6e9c63" d="M0 49h39v7h11v8h7v11h-9v9h7v28H0z"/>
+      <g fill="#3e7253"><path d="M4 77h3v-12h3v12h3v-5h3v10H4z M10 104h3V92h3v8h4v-5h3v13H10z M44 99h3V87h3v12h3v4H44z"/></g>
+      <g fill="#b8bc92"><path d="M28 91h8v5H26v-3z M5 56h8v4H5z"/></g>
+      <g>
+        <path fill="#273a3e" d="M26 68h6v12h-8v-4h2z M35 68h6v8h3v4h-9z"/>
+        <path fill="#4a6361" d="M25 56h17v14H25z"/>
+        <path fill="#e1b47f" d="M29 42h12v13H29z M40 59h9v4h-9z"/>
+        <path fill="#b77d48" d="M24 40h21v5H24z M28 34h13v6H28z"/>
+        <path fill="#273a3e" d="M38 47h2v2h-2z"/>
+        <path stroke="#543e2d" stroke-width="2" fill="none" d="M47 61L92 30"/>
+        <path stroke="#e5eadb" stroke-width=".7" fill="none" d="M92 30V78"/>
+        <path fill="#fff3cd" d="M90 76h4v5h-4z"/><path fill="#ed876d" d="M90 76h4v2h-4z"/>
+        <path fill="#a5d7cd" opacity=".8" d="M85 81h14v1H85z M88 84h8v1h-8z"/>
+      </g>
+    </svg>
+  </div>
+  <div class="river-controls">
+    <div id="catchCard" class="hidden" role="status" aria-live="polite">
+      <h2 id="catchTitle">钓到了小鱼！</h2>
+      <div class="modal-grid">
+        <div class="field"><label>品种</label><strong id="catchSpecies"></strong></div>
+        <div class="field"><label>稀有度</label><strong id="catchRarity"></strong></div>
+        <div class="field"><label>性别</label><strong id="catchGender"></strong></div>
+        <div class="field"><label>性格</label><strong id="catchPersonality"></strong></div>
+        <div class="field"><label>体长</label><strong id="catchSize"></strong></div>
+        <div class="field"><label>剩余寿命</label><strong id="catchLife"></strong></div>
+      </div>
+      <p id="catchStatus"></p>
+    </div>
+    <label class="rod-label" for="rodSelect">当前鱼竿 · 擅长的稀有度区间</label>
+    <select id="rodSelect"></select>
+    <p id="rodHint"></p>
+    <div class="actions">
+      <button class="primary" id="castRod" type="button">开始钓鱼</button>
+      <button id="changeRod" type="button">换鱼竿</button>
+      <button id="riverBack" type="button">返回鱼缸</button>
+    </div>
+  </div>
+</div>
 </main>
 <script>
 (()=>{'use strict';
@@ -145,6 +219,30 @@ const species=[
 {id:'eel',name:'鳗鱼',min:.30,max:1.55,c:'#ad906b',accent:'#ead39b',shape:'eel'},
 {id:'puffer',name:'河豚',min:.10,max:.48,c:'#ebc77a',accent:'#fff1ca',shape:'puffer'}
 ];
+// River scene pool; rarity is fixed by species, not randomly assigned per catch.
+const riverPool=[
+ {id:'sunfish',rarity:12},{id:'perch',rarity:18},{id:'carp',rarity:26},
+ {id:'trout',rarity:38},{id:'bass',rarity:47},{id:'salmon',rarity:58},
+ {id:'catfish',rarity:72},{id:'pike',rarity:84},{id:'eel',rarity:93}
+];
+const rods=[
+ {id:'wood',name:'旧木竿',min:1,max:30},
+ {id:'light',name:'轻便河竿',min:20,max:45},
+ {id:'balanced',name:'均衡长竿',min:35,max:65},
+ {id:'strong',name:'韧性硬竿',min:55,max:85},
+ {id:'fine',name:'灵巧细竿',min:70,max:100}
+];
+function riverWeight(rarity,rod){
+ const distance=Math.max(rod.min-rarity,rarity-rod.max,0);
+ const base=1+(100-rarity)/25;
+ return base*Math.max(.2,5*Math.exp(-distance/10));
+}
+function pickRiverSpecies(rod){
+ const weights=riverPool.map(f=>riverWeight(f.rarity,rod));
+ let draw=Math.random()*weights.reduce((a,b)=>a+b,0);
+ for(let i=0;i<weights.length;i++){draw-=weights[i];if(draw<0)return species.find(s=>s.id===riverPool[i].id);}
+ return species.find(s=>s.id===riverPool[riverPool.length-1].id);
+}
 const personalities=[
 {name:'活泼',speed:1.55,turn:.65},
 {name:'温顺',speed:.65,turn:1.30},
@@ -177,8 +275,8 @@ function fishRatio(f){return clamp((f.meal||0)/mealNeeded(f.size),0,1)}
 function usedSpace(){return state.fish.reduce((n,f)=>n+(f.size||1),0)}
 function randomGender(){return Math.random()<0.5?'雄':'雌'}
 function randomName(gender){const pool=gender==='雄'?namesA:namesB;return pool[randInt(0,pool.length-1)]}
-function createFish(color,baseTime=Date.now()){
-  const gender=randomGender(),lifeDays=randInt(12,28),sp=species[randInt(0,species.length-1)],person=personalities[randInt(0,personalities.length-1)];
+function createFish(color,baseTime=Date.now(),chosenSpecies=null){
+  const gender=randomGender(),lifeDays=randInt(12,28),sp=chosenSpecies||species[randInt(0,species.length-1)],person=personalities[randInt(0,personalities.length-1)];
   return {id:'f'+Math.random().toString(36).slice(2,10),c:color||sp.c,species:sp.id,personality:person.name,adultLength:Math.round(rand(sp.min,sp.max)*100)/100,gender,name:randomName(gender),size:1,nextGrowth:baseTime+GROWTH_INTERVAL,expireAt:baseTime+lifeDays*DAY,meal:0,hungerTick:baseTime}
 }
 function migrateFish(raw,index){const t=Date.now();
@@ -241,7 +339,8 @@ function rebuildDisplayFish(){const byId=new Map(displayFish.map(f=>[f.record.id
 function resize(){const r=canvas.getBoundingClientRect();W=Math.max(1,r.width);H=Math.max(1,r.height);logicalW=Math.max(120,Math.floor(W/(PIXEL*1.3)));logicalH=Math.max(160,Math.floor(H/(PIXEL*1.3)));SCALE=Math.max(2,Math.floor(Math.min(W/logicalW,H/logicalH)));canvas.width=logicalW*1;canvas.height=logicalH*1;ctx.setTransform(1,0,0,1,0,0);ctx.imageSmoothingEnabled=false;bubbles=Array.from({length:18},()=>({x:rand(2,logicalW-2),y:rand(0,logicalH),v:rand(.15,.4)}));}
 resize();window.addEventListener('resize',resize);if(window.ResizeObserver)new ResizeObserver(resize).observe($('tank'));rebuildDisplayFish();
 function update(){
-  $('count').textContent=state.fish.length+' 条小鱼';
+  $('count').textContent='去钓鱼';
+  $('riverCapacity').textContent=state.fish.length+' 条小鱼 · 容量 '+usedSpace()+' / '+CAPACITY;
   const used=usedSpace();
   $('capacity').textContent=used+' / '+CAPACITY;
   $('capacityBar').style.width=Math.min(100,used)+'%';
@@ -260,6 +359,7 @@ function renderModal(){
   $('fishName').value=f.name||'';
   $('fishGender').textContent=f.gender;
   $('fishSpecies').textContent=speciesOf(f).name;
+  $('fishRarity').textContent=riverPool.find(s=>s.id===f.species)?.rarity??'未设定';
   $('fishSize').textContent=lengthLabel(f);
   $('fishPersonality').textContent=f.personality;
   $('fishLife').textContent=remainingDays(f)+' 天';
@@ -337,6 +437,51 @@ $('add').onclick=()=>{
   const fish=createFish(undefined,Date.now());
   state.fish.push(fish);displayFish.push(newDisplayFish(fish));save();showToast('有新小鱼加入！');
 };
+// Use the same aquarium state and capacity rules for river catches.
+let selectedRod=rods.find(r=>r.id===state.rodId)||rods[0];
+for(const rod of rods){
+ const option=document.createElement('option');option.value=rod.id;option.textContent=rod.name+' · '+rod.min+'–'+rod.max;
+ $('rodSelect').appendChild(option);
+}
+function renderRod(){
+ $('rodSelect').value=selectedRod.id;
+ $('rodHint').textContent='更容易钓到稀有度 '+selectedRod.min+'–'+selectedRod.max+' 的鱼；其他鱼种也有机会。';
+}
+function setRod(id){
+ const rod=rods.find(r=>r.id===id);if(!rod)return;
+ selectedRod=rod;state.rodId=rod.id;renderRod();save();
+}
+function setRiverOpen(open){
+ closeModal();
+ $('river').classList.toggle('hidden',!open);
+ $('river').setAttribute('aria-hidden',String(!open));
+ for(const node of [$('count').closest('header'),$('tank'),$('feed').closest('section')]){
+   node.inert=open;
+ }
+ if(open){tickState();save();renderRod();$('castRod').focus({preventScroll:true});}
+ else {$('count').focus({preventScroll:true});}
+}
+$('count').onclick=()=>setRiverOpen(true);
+$('riverBack').onclick=$('riverBackTop').onclick=()=>setRiverOpen(false);
+$('rodSelect').onchange=e=>setRod(e.target.value);
+$('changeRod').onclick=()=>setRod(rods[(rods.indexOf(selectedRod)+1)%rods.length].id);
+$('castRod').onclick=()=>{
+ tickState();
+ const sp=pickRiverSpecies(selectedRod),fish=createFish(undefined,Date.now(),sp);
+ const kept=usedSpace()+fish.size<=CAPACITY;
+ if(kept){state.fish.push(fish);displayFish.push(newDisplayFish(fish));}
+ save();
+ $('catchTitle').textContent='钓到了 '+sp.name+'！';
+ $('catchSpecies').textContent=sp.name;
+ $('catchRarity').textContent=riverPool.find(x=>x.id===sp.id).rarity+' / 100';
+ $('catchGender').textContent=fish.gender;
+ $('catchPersonality').textContent=fish.personality;
+ $('catchSize').textContent=lengthLabel(fish);
+ $('catchLife').textContent=remainingDays(fish)+' 天';
+ $('catchStatus').textContent=kept?'已自动加入鱼缸 · '+fish.name:'鱼缸容量不足，本次鱼获已放生。';
+ $('catchCard').classList.remove('hidden');
+};
+renderRod();
 function feedFish(f){const need=mealNeeded(f.size);if((f.meal||0)>=need)return false;f.meal=Math.min(need,(f.meal||0)+1);f.hungerTick=Date.now();return true;}
 let prev=performance.now();
 function loop(ms){
