@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#1c3f52">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -59,6 +59,15 @@ button:focus-visible,input:focus-visible{outline:2px solid #fff}
 .close-row .subtle{background:#315362}
 .legend{display:flex;gap:7px;justify-content:space-between;margin-top:8px;font-size:10px;color:#b6d0cf;flex-wrap:wrap}
 .hidden{display:none!important}
+/* iOS installed web app: keep game controls at the intended viewport scale. */
+html,body{-webkit-text-size-adjust:100%;text-size-adjust:100%;overscroll-behavior:none;touch-action:manipulation;max-width:100%}
+main{min-width:0;flex:0 1 640px;padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right)}
+header,section,#tank{min-width:0;max-width:100%}
+.stats{grid-template-columns:repeat(3,minmax(0,1fr))}
+.actions{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr) minmax(0,1fr)}
+button{min-width:0;touch-action:manipulation}
+.name-row input{font-size:16px}
+canvas{touch-action:none}
 </style>
 </head>
 <body>
