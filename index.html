@@ -114,6 +114,36 @@ canvas{touch-action:none}
 
 /* V1.6 sprite preview */
 .fish-art-preview{width:84px;height:56px;margin:0 auto 8px;display:block;background:#1d3c4e;border:2px solid #6d92a0;image-rendering:pixelated;touch-action:auto}
+
+/* V1.7.0: open species encyclopedia */
+.home-nav{display:flex;gap:7px;align-items:center;flex:none}
+.home-nav .tag{white-space:nowrap;padding:9px 10px}
+#encyclopedia{position:absolute;inset:0;z-index:8;background:#102833;display:flex;flex-direction:column;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);overflow:hidden}
+#encyclopedia header{flex:none}
+.catalog-filters{padding:12px 14px 10px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:7px;background:#183948;border-bottom:3px solid #294c59}
+.catalog-filters input,.catalog-filters select{width:100%;min-width:0;font:inherit;font-size:16px;padding:9px 6px;color:#fff6c8;background:#264453;border:2px solid #6d92a0;border-radius:0;touch-action:manipulation}
+.catalog-filters input::placeholder{color:#b5d3d0}
+.catalog-scroll{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;padding:12px 14px 20px}
+.catalog-count{font-size:12px;color:#b5d3d0;margin:0 0 12px;line-height:1.5}
+.catalog-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.catalog-tile{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;min-width:0;min-height:100px;background:#264453;border:3px solid #6d92a0;padding:6px 2px 9px;box-shadow:0 3px 0 #0d2129;touch-action:manipulation}
+.catalog-tile canvas{width:100%;max-width:84px;height:auto;aspect-ratio:84/56;image-rendering:pixelated;touch-action:pan-y}
+.catalog-tile .catalog-name{max-width:100%;font-size:12px;line-height:1.25;overflow-wrap:anywhere}
+.catalog-tile small{font-size:10px;color:#b5d3d0;text-shadow:none;font-weight:400}
+.catalog-tile .catalog-rare{color:#f8df9b}
+.catalog-detail{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;padding:16px 14px 20px}
+.catalog-hero{background:#264453;border:3px solid #93b3bd;box-shadow:0 4px 0 #0d2129;padding:14px;text-align:center;margin-bottom:15px}
+.catalog-hero canvas{width:min(100%,240px);height:auto;aspect-ratio:2/1;margin:auto;background:repeating-linear-gradient(0deg,#1d3e50 0px,#1d3e50 8px,#24495a 8px,#24495a 16px);border:2px solid #507986;image-rendering:pixelated;touch-action:pan-y}
+.catalog-hero h2{margin:10px 0 4px;color:#fff6c8;font-size:23px}
+.catalog-hero small{color:#b5d3d0;font-size:12px}
+.catalog-detail h3{font-size:14px;color:#fff6c8;margin:16px 0 8px}
+.catalog-location-list{display:flex;flex-wrap:wrap;gap:7px}
+.catalog-location-list span{border:2px solid #6d92a0;background:#294957;padding:8px;color:#edf7ef;font-size:12px}
+.catalog-detail-note{font-size:11px;line-height:1.6;color:#b5d3d0;margin-top:15px}
+.catalog-detail .field strong{white-space:normal;overflow-wrap:anywhere}
+.catalog-empty{font-size:13px;color:#b5d3d0;text-align:center;padding:25px 0}
+@media(max-width:350px){.home-nav{gap:4px}.home-nav .tag{padding:7px 5px}main>header{padding-left:10px;padding-right:10px}main>header h1{font-size:19px}.catalog-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
 </style>
 </head>
 <body>
@@ -123,7 +153,7 @@ canvas{touch-action:none}
     <h1>小小鱼缸</h1>
     <small id="day">像素鱼缸 · 慢慢长大</small>
   </div>
-  <button type="button" class="tag" id="count">去钓鱼</button>
+  <div class="home-nav"><button type="button" class="tag" id="catalogOpen">图鉴</button><button type="button" class="tag" id="count">去钓鱼</button></div>
 </header>
 <div id="tank">
   <canvas id="scene" aria-label="像素鱼缸，点击小鱼查看资料"></canvas>
@@ -169,6 +199,30 @@ canvas{touch-action:none}
   </div>
 </section>
 
+
+<div id="encyclopedia" class="hidden" aria-hidden="true">
+ <header><div><h1 id="catalogTitle">鱼类图鉴</h1><small id="catalogSubtitle">全部物种 · 自由查看</small></div><button id="catalogBack" type="button" class="tag">返回鱼缸</button></header>
+ <div id="catalogFilters" class="catalog-filters">
+  <input type="search" id="catalogSearch" placeholder="搜索鱼种" aria-label="搜索鱼种名称" autocomplete="off">
+  <select id="catalogFilter" aria-label="按捕获地点筛选"><option value="all">全部地点</option></select>
+ </div>
+ <div id="catalogList" class="catalog-scroll">
+  <p id="catalogCount" class="catalog-count" aria-live="polite"></p>
+  <div id="catalogGrid" class="catalog-grid"></div>
+  <p id="catalogEmpty" class="catalog-empty hidden">没有找到对应鱼种，试试其他名称或地点。</p>
+ </div>
+ <div id="catalogDetail" class="catalog-detail hidden">
+  <div class="catalog-hero"><canvas id="catalogArt" width="240" height="120" aria-label="物种像素外观"></canvas><h2 id="catalogName"></h2><small id="catalogCategory"></small></div>
+  <div class="modal-grid">
+   <div class="field"><label>稀有度</label><strong id="catalogRarity"></strong></div>
+   <div class="field"><label>成年体长范围</label><strong id="catalogLength"></strong></div>
+  </div>
+  <h3>可获得地点</h3>
+  <div id="catalogLocations" class="catalog-location-list"></div>
+  <p class="catalog-detail-note">以上为本游戏的物种设定，体长与稀有度是养鱼游戏数值，并非现实生物资料。稀有度不等于捕获概率。</p>
+  <button class="primary" id="catalogDetailBack" type="button" style="width:100%;margin-top:8px">返回图鉴</button>
+ </div>
+</div>
 <div id="fishingMap" class="hidden" aria-hidden="true">
   <header><div><h1>钓鱼地图</h1><small id="mapCapacity">鱼缸容量</small></div><button type="button" id="mapBack" class="tag">返回鱼缸</button></header>
   <div class="map-scroll">
@@ -421,6 +475,11 @@ function migrateFish(raw,index){const t=Date.now();
 }
 if(!Array.isArray(state.fish)||!state.fish.length){state.fish=Array.from({length:5},(_,i)=>createFish(undefined,now));}
 state.fish=state.fish.map(migrateFish);
+// Preserve a private local discovery ledger for future collection unlocks; no entry is locked in V1.7.
+const knownSpeciesIds=new Set(species.map(sp=>sp.id));
+state.discoveredSpecies=[...new Set((Array.isArray(state.discoveredSpecies)?state.discoveredSpecies:[]).filter(id=>knownSpeciesIds.has(id)))];
+const discoveredSpecies=new Set(state.discoveredSpecies);
+function rememberSpecies(id){if(knownSpeciesIds.has(id))discoveredSpecies.add(id);}
 function tickState(){
   const t=Date.now();
   for(const f of state.fish){
@@ -440,7 +499,7 @@ function tickState(){
   }
   state.last=t;
 }
-function save(){try{localStorage.setItem(key,JSON.stringify(state))}catch(e){console.warn('存档失败',e)}update();}
+function save(){for(const fish of state.fish)rememberSpecies(fish.species);state.discoveredSpecies=[...discoveredSpecies];try{localStorage.setItem(key,JSON.stringify(state))}catch(e){console.warn('存档失败',e)}update();}
 function showToast(msg){$('notice').textContent=msg;$('notice').classList.add('show');clearTimeout(noticeTimer);noticeTimer=setTimeout(()=>$('notice').classList.remove('show'),1600)}
 function remainingDays(f){return Math.max(5,Math.ceil((f.expireAt-Date.now())/DAY))}
 function hungerText(f){const ratio=fishRatio(f);if(ratio>=1)return '吃饱了';if(ratio>=.7)return '有点撑';if(ratio>=.35)return '还想再吃';return '很饿';}
@@ -658,7 +717,7 @@ function renderLocation(){
 }
 function showFishingScreen(screen){
  closeModal();
- const mapping={map:'fishingMap',location:'river'};
+ const mapping={map:'fishingMap',location:'river',catalog:'encyclopedia'};
  for(const [kind,id] of Object.entries(mapping)){
    const visible=kind===screen;
    $(id).classList.toggle('hidden',!visible);
@@ -671,6 +730,7 @@ function showFishingScreen(screen){
    const spot=$('mapGroups').querySelector('[data-location="'+selectedLocation.id+'"]');
    (spot||$('mapBack')).focus({preventScroll:true});
  }else if(screen==='location'){$('castRod').focus({preventScroll:true});}
+ else if(screen==='catalog'){$('catalogBack').focus({preventScroll:true});}
  else $('count').focus({preventScroll:true});
 }
 function buildFishingMap(){
@@ -695,6 +755,74 @@ function buildFishingMap(){
    group.appendChild(grid);root.appendChild(group);
  }
 }
+
+/* All entries are visible, regardless of whether the species has been discovered. */
+function catalogPlaces(sp){return fishingLocations.filter(loc=>poolFor(loc.id).some(f=>f.id===sp.id));}
+function catalogCategory(sp){
+ if(sp.habitats.includes('legendary2'))return '传奇鱼 II';
+ if(sp.habitats.includes('legendary'))return '传奇鱼';
+ if(sp.habitats.includes('crabpot'))return '蟹笼生物';
+ if(sp.habitats.includes('submarine')&&catalogPlaces(sp).length===1)return '夜市水生生物';
+ return '普通水生生物';
+}
+function catalogResults(query,location){
+ const q=String(query||'').trim().toLowerCase().replace(/[_\s-]/g,'');
+ const allowed=location==='all'?null:new Set(poolFor(location).map(sp=>sp.id));
+ return species.filter(sp=>(!allowed||allowed.has(sp.id))&&(!q||(sp.name+sp.id).toLowerCase().replace(/[_\s-]/g,'').includes(q)));
+}
+let catalogSelected=null,catalogScroll=0;
+function paintCatalogSprite(canvas,sp,phase=0){
+ const sc=canvas.getContext('2d'),art=fishSprite(sp.id,phase);
+ sc.clearRect(0,0,canvas.width,canvas.height);sc.imageSmoothingEnabled=false;
+ const scale=Math.max(1,Math.floor(Math.min((canvas.width-8)/art.width,(canvas.height-8)/art.height)));
+ const w=art.width*scale,h=art.height*scale;
+ sc.drawImage(art,Math.floor((canvas.width-w)/2),Math.floor((canvas.height-h)/2),w,h);
+}
+function renderCatalog(){
+ const list=catalogResults($('catalogSearch').value,$('catalogFilter').value);
+ const grid=$('catalogGrid'),fragment=document.createDocumentFragment();
+ $('catalogCount').textContent='显示 '+list.length+' / '+species.length+' 种 · 全部可查看';
+ $('catalogEmpty').classList.toggle('hidden',list.length!==0);
+ for(const sp of list){
+   const tile=document.createElement('button');tile.type='button';tile.className='catalog-tile';tile.dataset.species=sp.id;
+   tile.setAttribute('aria-label',sp.name+'，稀有度 '+sp.rarity+'，查看资料');
+   const canvas=document.createElement('canvas');canvas.width=84;canvas.height=56;canvas.setAttribute('aria-hidden','true');paintCatalogSprite(canvas,sp);
+   const name=document.createElement('span');name.className='catalog-name';name.textContent=sp.name;
+   const rarity=document.createElement('small');rarity.className=sp.rarity>=85?'catalog-rare':'';rarity.textContent='稀有度 '+sp.rarity;
+   tile.append(canvas,name,rarity);tile.onclick=()=>openCatalogDetail(sp.id);fragment.appendChild(tile);
+ }
+ grid.replaceChildren(fragment);
+}
+function openCatalogDetail(id){
+ const sp=species.find(item=>item.id===id);if(!sp)return;
+ catalogScroll=$('catalogList').scrollTop;catalogSelected=id;
+ $('catalogTitle').textContent='物种资料';$('catalogSubtitle').textContent='鱼类图鉴 · '+sp.name;
+ $('catalogBack').textContent='返回图鉴';
+ $('catalogName').textContent=sp.name;$('catalogCategory').textContent=catalogCategory(sp);
+ $('catalogRarity').textContent=sp.rarity+' / 100';
+ $('catalogLength').textContent=sp.min.toFixed(2)+'–'+sp.max.toFixed(2)+' 米';
+ const locs=$('catalogLocations');locs.replaceChildren();
+ for(const loc of catalogPlaces(sp)){const chip=document.createElement('span');chip.textContent=loc.icon+' '+loc.name;locs.appendChild(chip);}
+ paintCatalogSprite($('catalogArt'),sp);
+ $('catalogFilters').classList.add('hidden');$('catalogList').classList.add('hidden');$('catalogDetail').classList.remove('hidden');
+ $('catalogDetail').scrollTop=0;$('catalogBack').focus({preventScroll:true});
+}
+function showCatalogList(){
+ const prior=catalogSelected;catalogSelected=null;
+ $('catalogTitle').textContent='鱼类图鉴';$('catalogSubtitle').textContent=species.length+' 种 · 自由查看';
+ $('catalogBack').textContent='返回鱼缸';
+ $('catalogFilters').classList.remove('hidden');$('catalogList').classList.remove('hidden');$('catalogDetail').classList.add('hidden');
+ $('catalogList').scrollTop=catalogScroll;
+ if(prior){const tile=$('catalogGrid').querySelector('[data-species="'+prior+'"]');if(tile)tile.focus({preventScroll:true});}
+}
+for(const loc of fishingLocations){const option=document.createElement('option');option.value=loc.id;option.textContent=loc.name;$('catalogFilter').appendChild(option);}
+$('catalogSearch').addEventListener('input',()=>{catalogScroll=0;renderCatalog();$('catalogList').scrollTop=0;});
+$('catalogFilter').addEventListener('change',()=>{catalogScroll=0;renderCatalog();$('catalogList').scrollTop=0;});
+$('catalogOpen').onclick=()=>{catalogScroll=0;renderCatalog();showCatalogList();showFishingScreen('catalog');};
+$('catalogBack').onclick=()=>{if(catalogSelected)showCatalogList();else{showFishingScreen('tank');$('catalogOpen').focus({preventScroll:true});}};
+$('catalogDetailBack').onclick=showCatalogList;
+$('encyclopedia').inert=true;
+
 buildFishingMap();
 $('fishingMap').inert=true;$('river').inert=true;
 $('count').onclick=()=>showFishingScreen('map');
@@ -706,6 +834,7 @@ $('castRod').onclick=()=>{
  tickState();
  const sp=pickLocationSpecies(selectedLocation.id,selectedRod);
  if(!sp)return;
+ rememberSpecies(sp.id);
  const fish=createFish(undefined,Date.now(),sp);
  const kept=usedSpace()+fish.size<=CAPACITY;
  if(kept){state.fish.push(fish);displayFish.push(newDisplayFish(fish));}
