@@ -150,6 +150,25 @@ canvas{touch-action:none}
 .catalog-hero{background:#294b57;border-color:#91b3ad}
 .catalog-hero canvas{width:min(100%,260px)}
 .catalog-art-note{font-size:13px;line-height:1.6;color:#dcebe2;margin:0;padding:10px 12px;background:#264453;border:2px solid #527680}
+/* V1.9.1: full-screen catch review, manual keep/release. */
+#catchReview{position:absolute;inset:0;z-index:9;background:#102833;display:flex;flex-direction:column;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);overflow:hidden}
+#catchReview header{flex:none}
+#catchReviewHeading:focus{outline:none}
+.catch-scroll{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;touch-action:pan-y;padding:14px 14px 10px}
+#catchReview #catchCard{padding:14px;margin:0 0 8px}
+#catchReview #catchTitle{text-align:center;font-size:20px;margin-bottom:12px}
+#catchReview #catchArtPreview{width:min(100%,234px);height:auto;aspect-ratio:156/92;margin-bottom:14px;touch-action:pan-y;background:repeating-linear-gradient(0deg,#1d3e50 0,#1d3e50 8px,#24495a 8px,#24495a 16px)}
+#catchReview .modal-grid{gap:7px}
+#catchReview .field{padding:8px}
+#catchReview .field strong{font-size:14px;white-space:normal;overflow-wrap:anywhere}
+#catchReview #catchStatus{margin:12px 0 2px;line-height:1.6}
+.catch-footer{flex:none;padding:12px 14px 14px;background:#183948;border-top:3px solid #294c59}
+.catch-footer p{font-size:13px;color:#dcebe2;margin:0 0 10px}
+.catch-actions{display:grid;grid-template-columns:1fr 1.4fr;gap:9px}
+.catch-actions button{min-height:49px;font-size:15px}
+.catch-actions button:disabled{opacity:.48;cursor:not-allowed;transform:none}
+.catch-footer small{display:block;text-align:center;color:#b5d3d0;font-size:11px;margin-top:10px}
+#catchFeedback{font-size:13px;line-height:1.5;color:#e2f2d7;background:#264453;border:2px solid #6d92a0;margin:0 0 12px;padding:9px 10px}
 </style>
 </head>
 <body>
@@ -285,18 +304,7 @@ canvas{touch-action:none}
   </div>
   <div id="locationCaption" class="location-caption"></div>
   <div class="river-controls" id="locationControls">
-    <div id="catchCard" class="hidden" role="status" aria-live="polite">
-      <h2 id="catchTitle">钓到了小鱼！</h2><canvas id="catchArtPreview" class="fish-art-preview" width="84" height="56" aria-label="鱼获像素外观"></canvas>
-      <div class="modal-grid">
-        <div class="field"><label>品种</label><strong id="catchSpecies"></strong></div>
-        
-        <div class="field"><label>性别</label><strong id="catchGender"></strong></div>
-        <div class="field"><label>性格</label><strong id="catchPersonality"></strong></div>
-        <div class="field"><label>体长</label><strong id="catchSize"></strong></div>
-        <div class="field"><label>剩余寿命</label><strong id="catchLife"></strong></div>
-      </div>
-      <p id="catchStatus"></p>
-    </div>
+    <p id="catchFeedback" class="hidden" role="status" aria-live="polite"></p>
     <label class="rod-label" for="rodSelect">当前鱼竿</label>
     <select id="rodSelect"></select>
     <p id="rodHint"></p>
@@ -306,6 +314,34 @@ canvas{touch-action:none}
       <button id="riverBack" type="button">返回地图</button>
     </div>
   </div>
+</div>
+<div id="catchReview" class="hidden" aria-hidden="true" inert>
+ <header><div><h1 id="catchReviewHeading" tabindex="-1">鱼获确认</h1><small id="catchLocation"></small></div><span class="tag">待处理</span></header>
+ <div class="catch-scroll">
+  <div id="catchCard">
+   <h2 id="catchTitle"></h2>
+   <canvas id="catchArtPreview" class="fish-art-preview" width="156" height="92" aria-label="鱼获像素外观"></canvas>
+   <div class="modal-grid">
+    <div class="field"><label>品种</label><strong id="catchSpecies"></strong></div>
+    <div class="field"><label>昵称</label><strong id="catchName"></strong></div>
+    <div class="field"><label>性别</label><strong id="catchGender"></strong></div>
+    <div class="field"><label>性格</label><strong id="catchPersonality"></strong></div>
+    <div class="field"><label>当前体长</label><strong id="catchSize"></strong></div>
+    <div class="field"><label>预计成年体长</label><strong id="catchAdultSize"></strong></div>
+    <div class="field"><label>剩余寿命</label><strong id="catchLife"></strong></div>
+    <div class="field"><label>占用容量</label><strong id="catchSpace"></strong></div>
+   </div>
+   <p id="catchStatus" role="status" aria-live="polite"></p>
+  </div>
+ </div>
+ <div class="catch-footer">
+  <p id="catchCapacity"></p>
+  <div class="catch-actions">
+   <button id="catchRelease" type="button">放生</button>
+   <button class="primary" id="catchKeep" type="button">放入鱼缸</button>
+  </div>
+  <small>选择后返回当前钓鱼地点。</small>
+ </div>
 </div>
 </main>
 <script>
@@ -468,7 +504,7 @@ const colorsByName={};
 palette.forEach((c,i)=>colorsByName[c]='色号'+(i+1));
 let saved;try{saved=JSON.parse(localStorage.getItem(key))}catch(e){}
 const now=Date.now();
-let state={born:now,last:now,feeds:0,night:false,fish:[],...(saved&&typeof saved==='object'?saved:{})};
+let state={born:now,last:now,feeds:0,night:false,fish:[],pendingCatch:null,...(saved&&typeof saved==='object'?saved:{})};
 let selectedId=null,noticeTimer;
 function rand(a,b){return a+Math.random()*(b-a)}
 function randInt(a,b){return Math.floor(rand(a,b+1))}
@@ -513,6 +549,11 @@ function migrateFish(raw,index){const t=Date.now();
 }
 if(!Array.isArray(state.fish)||!state.fish.length){state.fish=Array.from({length:5},(_,i)=>createFish(undefined,now));}
 state.fish=state.fish.map(migrateFish);
+// A pending catch is separate from aquarium population and does not use capacity.
+const restoredCatch=state.pendingCatch;
+if(restoredCatch&&restoredCatch.fish&&species.some(sp=>sp.id===restoredCatch.fish.species)&&fishingLocations.some(loc=>loc.id===restoredCatch.location)&&!state.fish.some(f=>f.id===restoredCatch.fish.id)){
+ state.pendingCatch={fish:migrateFish(restoredCatch.fish,0),location:restoredCatch.location};
+}else state.pendingCatch=null;
 // Persistent per-save seed makes the schedule stable on reload, but different each local date.
 if(typeof state.legendSeed!=='string'||state.legendSeed.length<8){
  try{const a=new Uint32Array(4);globalThis.crypto.getRandomValues(a);state.legendSeed=Array.from(a,n=>n.toString(16).padStart(8,'0')).join('');}
@@ -564,6 +605,7 @@ function update(){
   $('day').textContent='第 '+(Math.floor(Math.max(0,Date.now()-state.born)/DAY)+1)+' 天 · 像素鱼缸';
   $('add').setAttribute('aria-disabled',String(used>=CAPACITY));
   if(selectedId)renderModal();
+  if(state.pendingCatch)syncCatchCapacity();
 }
 function openFishInfo(id){selectedId=id;renderModal();$('modalWrap').classList.add('show');$('modalWrap').setAttribute('aria-hidden','false');}
 function closeModal(){selectedId=null;$('modalWrap').classList.remove('show');$('modalWrap').setAttribute('aria-hidden','true');}
@@ -801,7 +843,7 @@ function renderLocation(){
  $('locationCaption').textContent=loc.desc;
  $('locationControls').classList.toggle('crabpot',loc.id==='crabpot');
  $('castRod').textContent=loc.id==='crabpot'?'收取蟹笼':'开始钓鱼';
- $('catchCard').classList.add('hidden');
+ $('catchFeedback').classList.add('hidden');
  sceneSvg.innerHTML=sceneOriginal.replace(/#[0-9a-f]{6}/gi,color=>{const idx=sceneBase.indexOf(color.toLowerCase());return idx<0?color:loc.palette[idx];});
  if(landmarks[loc.id])sceneSvg.insertAdjacentHTML('beforeend',landmarks[loc.id]);
  sceneSvg.setAttribute('aria-label','像素风'+loc.name+'钓鱼场景');
@@ -809,7 +851,8 @@ function renderLocation(){
 }
 function showFishingScreen(screen){
  closeModal();
- const mapping={map:'fishingMap',location:'river',catalog:'encyclopedia'};
+ if(state.pendingCatch&&screen!=='catch')screen='catch';
+ const mapping={map:'fishingMap',location:'river',catalog:'encyclopedia',catch:'catchReview'};
  for(const [kind,id] of Object.entries(mapping)){
    const visible=kind===screen;
    $(id).classList.toggle('hidden',!visible);
@@ -823,6 +866,7 @@ function showFishingScreen(screen){
    (spot||$('mapBack')).focus({preventScroll:true});
  }else if(screen==='location'){$('castRod').focus({preventScroll:true});}
  else if(screen==='catalog'){$('catalogBack').focus({preventScroll:true});}
+ else if(screen==='catch'){$('catchReviewHeading').focus({preventScroll:true});}
  else $('count').focus({preventScroll:true});
 }
 function buildFishingMap(){
@@ -920,25 +964,62 @@ $('mapBack').onclick=()=>showFishingScreen('tank');
 $('riverBack').onclick=$('riverBackTop').onclick=()=>showFishingScreen('map');
 $('rodSelect').onchange=e=>setRod(e.target.value);
 $('changeRod').onclick=()=>setRod(rods[(rods.indexOf(selectedRod)+1)%rods.length].id);
+// V1.9.1 catch decision lifecycle.
+function syncCatchCapacity(){
+ const pending=state.pendingCatch;if(!pending)return;
+ const used=usedSpace(),needed=pending.fish.size,canKeep=used+needed<=CAPACITY;
+ $('catchCapacity').textContent='鱼缸容量：'+used+' / '+CAPACITY+' · 本次需要 '+needed;
+ $('catchKeep').disabled=!canKeep;
+ $('catchStatus').textContent=canKeep?'尚未加入鱼缸。请选择保留或放生。':'鱼缸容量不足，暂时无法放入鱼缸。你仍可以放生。';
+ $('catchLife').textContent=remainingDays(pending.fish)+' 天';
+}
+function renderCatchReview(){
+ const pending=state.pendingCatch;if(!pending)return;
+ const fish=pending.fish,sp=speciesOf(fish),loc=fishingLocations.find(x=>x.id===pending.location);
+ $('catchLocation').textContent=(loc?.name||'当前水域')+' · 请决定是否保留';
+ $('catchTitle').textContent=(pending.location==='crabpot'?'收到了 ':'钓到了 ')+sp.name+'！';
+ $('catchSpecies').textContent=sp.name;
+ $('catchName').textContent=fish.name;
+ $('catchGender').textContent=fish.gender;
+ $('catchPersonality').textContent=fish.personality;
+ $('catchSize').textContent=lengthLabel(fish);
+ $('catchAdultSize').textContent=fish.adultLength.toFixed(2)+' 米';
+ $('catchSpace').textContent=String(fish.size);
+ renderSpritePreview('catchArtPreview',sp.id);
+ syncCatchCapacity();
+}
+function decideCatch(keep){
+ const pending=state.pendingCatch;if(!pending)return false;
+ tickState();
+ const fish=pending.fish;
+ if(keep&&usedSpace()+fish.size>CAPACITY){syncCatchCapacity();save();return false;}
+ if(keep){
+   // The attributes are fixed at capture; growth and hunger start when the fish enters the tank.
+   fish.nextGrowth=Date.now()+GROWTH_INTERVAL;
+   fish.hungerTick=Date.now();
+   state.fish.push(fish);displayFish.push(newDisplayFish(fish));
+ }
+ state.pendingCatch=null;
+ save();
+ showFishingScreen('location');
+ $('catchFeedback').textContent=keep?'已放入鱼缸：'+speciesOf(fish).name+'（昵称：'+fish.name+'）':'已放生：'+speciesOf(fish).name;
+ $('catchFeedback').classList.remove('hidden');
+ return true;
+}
+$('catchKeep').onclick=()=>decideCatch(true);
+$('catchRelease').onclick=()=>decideCatch(false);
 $('castRod').onclick=()=>{
+ if(state.pendingCatch){renderCatchReview();showFishingScreen('catch');return;}
  tickState();
  const sp=pickLocationSpecies(selectedLocation.id,selectedRod);
  if(!sp)return;
  rememberSpecies(sp.id);
  const fish=createFish(undefined,Date.now(),sp);
- const kept=usedSpace()+fish.size<=CAPACITY;
- if(kept){state.fish.push(fish);displayFish.push(newDisplayFish(fish));}
- save();
- $('catchTitle').textContent=(selectedLocation.id==='crabpot'?'收到了 ':'钓到了 ')+sp.name+'！';
- $('catchSpecies').textContent=sp.name;
- renderSpritePreview('catchArtPreview',sp.id);
-
- $('catchGender').textContent=fish.gender;
- $('catchPersonality').textContent=fish.personality;
- $('catchSize').textContent=lengthLabel(fish);
- $('catchLife').textContent=remainingDays(fish)+' 天';
- $('catchStatus').textContent=kept?'已自动加入鱼缸 · '+fish.name:'鱼缸容量不足，本次鱼获已放生。';
- $('catchCard').classList.remove('hidden');
+ state.pendingCatch={fish,location:selectedLocation.id};
+ $('catchFeedback').classList.add('hidden');
+ renderCatchReview();
+ showFishingScreen('catch');
+ $('catchReview').querySelector('.catch-scroll').scrollTop=0;
 };
 renderRod();
 function feedFish(f){const need=mealNeeded(f.size);if((f.meal||0)>=need)return false;f.meal=Math.min(need,(f.meal||0)+1);f.hungerTick=Date.now();return true;}
@@ -975,6 +1056,10 @@ function loop(ms){
   drawBackground(t);for(const b of bubbles)drawBubble(b);for(const p of food)drawFood(p);for(const df of displayFish)drawFish(df,t);
   if(catalogSelected&&!document.hidden){const sp=species.find(x=>x.id===catalogSelected);if(sp){const frame=spritePhase(sp.id,t);if(frame!==lastCatalogFrame){lastCatalogFrame=frame;paintCatalogSprite($('catalogArt'),sp,frame);}}}
   requestAnimationFrame(loop);
+}
+if(state.pendingCatch){
+ selectedLocation=fishingLocations.find(loc=>loc.id===state.pendingCatch.location)||fishingLocations[0];
+ renderLocation();renderCatchReview();showFishingScreen('catch');
 }
 save();requestAnimationFrame(loop);setInterval(()=>{tickState();save();},30000);document.addEventListener('visibilitychange',()=>{tickState();save();});window.addEventListener('pagehide',()=>{tickState();save();});if('serviceWorker' in navigator && location.protocol!=='file:')navigator.serviceWorker.register('./sw.js').catch(()=>{});
 })();
