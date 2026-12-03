@@ -1285,27 +1285,122 @@ $('catchKeep').onclick=()=>decideCatch('keep');
 $('catchRelease').onclick=()=>decideCatch('release');
 $('catchSell').onclick=()=>decideCatch('sell');
 
+// V1.12.2: independent fishing difficulty (8–130) and movement patterns.
+const fishingProfiles=Object.freeze({
+ anchovy:[32,"dart"],
+ sardine:[29,"dart"],
+ sunfish:[23,"mixed"],
+ perch:[34,"dart"],
+ carp:[17,"smooth"],
+ trout:[46,"mixed"],
+ salmon:[59,"mixed"],
+ bass:[57,"mixed"],
+ catfish:[84,"dart"],
+ pike:[76,"dart"],
+ eel:[72,"smooth"],
+ puffer:[82,"floater"],
+ tuna:[74,"smooth"],
+ bream:[31,"smooth"],
+ smallmouth_bass:[43,"mixed"],
+ walleye:[51,"smooth"],
+ red_mullet:[49,"smooth"],
+ herring:[27,"dart"],
+ octopus:[106,"dart"],
+ red_snapper:[47,"mixed"],
+ squid:[83,"dart"],
+ sea_cucumber:[40,"sinker"],
+ super_cucumber:[88,"sinker"],
+ ghostfish:[53,"mixed"],
+ stonefish:[67,"sinker"],
+ crimsonfish:[118,"mixed"],
+ angler:[111,"smooth"],
+ ice_pip:[91,"sinker"],
+ lava_eel:[108,"sinker"],
+ legend:[130,"dart"],
+ sandfish:[68,"mixed"],
+ scorpion_carp:[99,"dart"],
+ flounder:[50,"sinker"],
+ midnight_carp:[58,"smooth"],
+ sturgeon:[79,"sinker"],
+ tiger_trout:[65,"dart"],
+ bullhead:[42,"sinker"],
+ tilapia:[48,"mixed"],
+ chub:[37,"dart"],
+ dorado:[85,"dart"],
+ albacore:[64,"smooth"],
+ shad:[44,"smooth"],
+ lingcod:[89,"dart"],
+ halibut:[55,"sinker"],
+ woodskip:[56,"mixed"],
+ void_salmon:[81,"mixed"],
+ slimejack:[62,"dart"],
+ stingray:[92,"sinker"],
+ lionfish:[52,"smooth"],
+ blue_discus:[39,"floater"],
+ midnight_squid:[66,"dart"],
+ spook_fish:[77,"floater"],
+ blobfish:[75,"sinker"],
+ mutant_carp:[116,"dart"],
+ glacierfish:[125,"dart"],
+ ms_angler:[112,"smooth"],
+ son_of_crimsonfish:[119,"mixed"],
+ glacierfish_jr:[123,"dart"],
+ legend_ii:[128,"mixed"],
+ radioactive_carp:[117,"dart"],
+ goby:[60,"sinker"],
+ lobster:[45,"sinker"],
+ crayfish:[24,"sinker"],
+ crab:[28,"sinker"],
+ cockle:[10,"sinker"],
+ mussel:[11,"sinker"],
+ shrimp:[20,"dart"],
+ snail:[8,"smooth"],
+ periwinkle:[9,"smooth"],
+ oyster:[12,"sinker"],
+ clam:[13,"sinker"]
+});
+function newReel(profile){
+ const [score,behavior]=profile,d=score/100,legendary=score>=110;
+ const height=clamp(.385-.155*d,.17,.35);
+ return {difficulty:d,score,behavior,legendary,height,bar:1-height,velocity:0,held:false,fish:1-height/2,fishVelocity:0,target:.50,turn:.85,progress:legendary?.30:.32,inside:true,burst:0,elapsed:0};
+}
 function advanceReel(g,dt,random=Math.random){
- const limit=1-g.height,d=g.difficulty;
- g.velocity=Math.max(-.95,Math.min(.83,g.velocity+(g.held?-3.3:2.65)*dt));
+ const d=g.difficulty,limit=1-g.height;
+ g.elapsed+=dt;
+ g.velocity=clamp(g.velocity+(g.held?-3.3:2.65)*dt,-.95,.83);
  g.bar+=g.velocity*dt;
  if(g.bar<0){g.bar=0;g.velocity=0;}
  if(g.bar>limit){g.bar=limit;g.velocity=g.velocity>.16?-g.velocity*.24:0;}
- g.turn-=dt;
+ g.turn-=dt;g.burst=Math.max(0,g.burst-dt);
  if(g.turn<=0){
-  const amp=.17+.52*d;
-  g.target=Math.max(.045,Math.min(.955,g.fish+(random()*2-1)*amp));
-  g.turn=.43+(1-d)*.78+random()*(.65-d*.22);
+  const mode=g.behavior;
+  const amp=(.18+.36*d)*(mode==='smooth'?.78:mode==='dart'?1.28:1);
+  const surge=(mode==='dart'||g.legendary)&&random()<(.10+.20*d);
+  const dir=g.fish<.23?1:g.fish>.77?-1:random()<.5?-1:1;
+  if(surge){g.target=dir>0?.92:.08;g.burst=.35+.22*d;}
+  else{
+   let shift=(.36+random()*.64)*amp*dir;
+   if(mode==='sinker')shift+=.13*d;
+   if(mode==='floater')shift-=.13*d;
+   g.target=clamp(g.fish+shift,.035,.965);
+  }
+  const base=clamp(1.45-.53*d,.66,1.4)*(mode==='smooth'?1.30:mode==='dart'?.90:1);
+  g.turn=base+random()*(.36+(1-Math.min(d,1))*.45);
+  if(surge)g.turn=Math.max(g.turn,.78);
  }
- const desired=Math.max(-(.26+.60*d),Math.min(.26+.60*d,(g.target-g.fish)*(2+3*d)));
- const a=1.15+2.1*d;
- g.fishVelocity+=Math.max(-a*dt,Math.min(a*dt,desired-g.fishVelocity));
- g.fish=Math.max(.045,Math.min(.955,g.fish+g.fishVelocity*dt));
- if(g.fish<=.045||g.fish>=.955)g.fishVelocity=0;
- g.inside=g.fish>=g.bar-.012&&g.fish<=g.bar+g.height+.012;
- g.progress=Math.max(0,Math.min(1,g.progress+(g.inside?(.185-.045*d):-(.145+.075*d))*dt));
+ const mode=g.behavior,bias=mode==='sinker'?1:mode==='floater'?-1:0;
+ const speed=(.20+.29*d)*(mode==='smooth'?.91:mode==='dart'?1.08:1);
+ const maxSpeed=Math.min(.74,speed+(g.burst>0?.075:0));
+ const desired=clamp((g.target-g.fish)*(2.1+2.1*d),-maxSpeed,maxSpeed);
+ const acceleration=(.85+1.55*d)*(g.burst>0?1.18:1)*(bias&&Math.sign(desired-g.fishVelocity)===bias?1.28:1);
+ g.fishVelocity+=clamp(desired-g.fishVelocity,-acceleration*dt,acceleration*dt);
+ g.fish=clamp(g.fish+g.fishVelocity*dt,.035,.965);
+ if(g.fish<=.035||g.fish>=.965)g.fishVelocity=0;
+ g.inside=g.fish>=g.bar&&g.fish<=g.bar+g.height;
+ const gain=clamp(.116-.047*d,.045,.11);
+ const loss=.075+.07*d+(g.legendary?.020:0);
+ g.progress=clamp(g.progress+(g.inside?gain:-loss)*dt,0,1);
 }
-function newReel(d){const height=.39-.18*d;return {difficulty:d,height,bar:1-height,velocity:0,held:false,fish:.82,fishVelocity:0,target:.42,turn:1.05,progress:.34,inside:true};}
 function fishingFeedback(message){
  $('catchFeedback').textContent=message;
  $('catchFeedback').classList.toggle('hidden',!message);
@@ -1369,8 +1464,8 @@ function startFishing(){
 }
 function startReel(){
  const f=fishingSession;if(!f||f.phase!=='bite'||!f.sp)return;
- const d=isLegendary(f.sp)?1:clamp(f.sp.rarity/100,0,1);
- f.phase='reel';f.elapsed=0;f.game=newReel(d);
+ const profile=fishingProfiles[f.sp.id]||[55,'mixed'];
+ f.phase='reel';f.elapsed=0;f.game=newReel(profile);
  $('castRod').classList.remove('bite');$('castRod').classList.add('reeling');$('castRod').textContent='按住收线 ↑';
  $('castRod').setAttribute('aria-label','按住让绿色区域上升，松开让它下降');
  $('reelPanel').classList.remove('hidden');fishingFeedback('鱼已上钩！');
