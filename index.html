@@ -292,12 +292,18 @@ canvas{touch-action:none}
 #reelGaugeFill{position:absolute;bottom:0;left:0;right:0;height:30%;background:#e9c56d;box-shadow:inset -3px 0 0 #bb8c42}
 #reelGaugeFill.aligned{background:#a1d97b;box-shadow:inset -3px 0 0 #568c50}
 #reelPercent{font-size:11px;min-width:35px;text-align:center}
-#reelHold{width:100%;min-height:48px;flex:none;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;background:#416f50;border:3px solid #b5dc91;color:#fff6d2;box-shadow:0 3px 0 #203c32;font-weight:700}
-#reelHold.held{background:#6e9e58;box-shadow:none;transform:translateY(2px)}
+/* V1.12.1: one fixed action button throughout the fishing sequence. */
+#castRod{width:100%;height:50px;min-height:50px;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#castRod:active{transform:none}
+#castRod.reeling{background:#416f50;border:3px solid #b5dc91;color:#fff6d2;box-shadow:0 3px 0 #203c32}
+#castRod.reeling.held{background:#6e9e58;box-shadow:inset 0 2px 0 #35543b}
+#river .river-controls.busy{overflow:hidden}
+#river .river-controls.busy #catchFeedback{min-height:42px;display:flex;align-items:center}
+#reelPanel{pointer-events:none}
 #reelStatus{font-size:11px;color:#fff6c8;min-height:13px;line-height:1.2}
 #fishingFloat.biting{animation:fishingBite .22s steps(2,end) infinite}
 @keyframes fishingBite{0%,100%{opacity:1}50%{opacity:.35}}
-@media(max-height:480px){#reelPanel{inset:3px;padding:5px;gap:3px}#reelPanel h2{font-size:13px}#reelPanel .reel-help{font-size:10px}#reelHold{min-height:38px;padding:4px}#reelStatus{display:none}#river .location-caption{display:none}}
+@media(max-height:480px){#reelPanel{inset:3px;padding:5px;gap:3px}#reelPanel h2{font-size:13px}#reelPanel .reel-help{font-size:10px}#castRod{height:50px;min-height:50px}#reelStatus{display:none}#river .location-caption{display:none}}
 
 </style>
 </head>
@@ -455,7 +461,6 @@ canvas{touch-action:none}
         <div class="reel-column"><small>捕获</small><div id="reelGauge" role="progressbar" aria-label="捕获进度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="34"><div id="reelGaugeFill"></div></div><small id="reelPercent">34%</small></div>
       </div>
       <div id="reelStatus">保持鱼儿在绿色区域内</div>
-      <button id="reelHold" type="button" aria-label="按住让绿色区域上升，松开让它下降">按住收线 ↑</button>
     </div>
   </div>
   <div id="locationCaption" class="location-caption"></div>
@@ -465,9 +470,9 @@ canvas{touch-action:none}
     <select id="rodSelect"></select>
     <p id="rodHint"></p>
     <div class="actions">
-      <button class="primary" id="castRod" type="button">开始钓鱼</button>
       <button id="changeRod" type="button">换鱼竿</button>
       <button id="riverBack" type="button">返回地图</button>
+      <button class="primary" id="castRod" type="button">开始钓鱼</button>
     </div>
   </div>
 </div>
@@ -965,6 +970,7 @@ $('add').onclick=()=>{
 let selectedRod=rods.find(r=>r.id===state.rodId)||rods[0];
 let selectedLocation=fishingLocations[0];
 let fishingSession=null;
+let reelPointer=null,suppressFishingClick=false;
 for(const rod of rods){
  const option=document.createElement('option');option.value=rod.id;option.textContent=rod.name;
  $('rodSelect').appendChild(option);
@@ -1219,7 +1225,8 @@ buildFishingMap();
 $('fishingMap').inert=true;$('river').inert=true;
 $('count').onclick=()=>showFishingScreen('map');
 $('mapBack').onclick=()=>showFishingScreen('tank');
-$('riverBack').onclick=$('riverBackTop').onclick=()=>showFishingScreen('map');
+$('riverBack').onclick=()=>showFishingScreen('map');
+$('riverBackTop').onclick=()=>{if(fishingSession)failFishing('已收竿，可以再次钓鱼。');else showFishingScreen('map');};
 $('rodSelect').onchange=e=>setRod(e.target.value);
 $('changeRod').onclick=()=>setRod(rods[(rods.indexOf(selectedRod)+1)%rods.length].id);
 // V1.9.1 catch decision lifecycle.
@@ -1305,7 +1312,7 @@ function fishingFeedback(message){
 }
 function setReelHeld(held){
  if(fishingSession&&fishingSession.phase==='reel')fishingSession.game.held=held;
- $('reelHold').classList.toggle('held',held&&fishingSession?.phase==='reel');
+ $('castRod').classList.toggle('held',held&&fishingSession?.phase==='reel');
 }
 function drawFishingCast(phase,elapsed=0){
  const rod=sceneSvg.querySelector('#fishingRodArt'),line=sceneSvg.querySelector('#fishingLine'),bob=sceneSvg.querySelector('#fishingFloat'),ripple=sceneSvg.querySelector('#fishingRipple');
@@ -1322,8 +1329,11 @@ function drawFishingCast(phase,elapsed=0){
 }
 function resetFishing(){
  fishingSession=null;
+ const oldPointer=reelPointer;reelPointer=null;
+ if(oldPointer!==null){try{if($('castRod').hasPointerCapture(oldPointer))$('castRod').releasePointerCapture(oldPointer);}catch(e){}}
  setReelHeld(false);
- $('reelPanel').classList.add('hidden');$('locationControls').classList.remove('busy');$('castRod').classList.remove('bite');
+ $('reelPanel').classList.add('hidden');$('locationControls').classList.remove('busy');$('castRod').classList.remove('bite','reeling');
+ $('castRod').removeAttribute('aria-label');$('riverBackTop').textContent='返回地图';
  $('castRod').textContent=selectedLocation.id==='crabpot'?'收取蟹笼':'开始钓鱼';
  drawFishingCast('idle');
 }
@@ -1342,7 +1352,7 @@ function startFishing(){
  if(state.pendingCatch){renderCatchReview();showFishingScreen('catch');return;}
  if(fishingSession){
   if(fishingSession.phase==='bite')startReel();
-  else failFishing('已收竿，可以再次钓鱼。');
+  // The main button never abandons a cast or an active reel.
   return;
  }
  tickState();
@@ -1353,16 +1363,18 @@ function startFishing(){
   return;
  }
  fishingSession={phase:'cast',elapsed:0,wait:rand(2,5),locId,rod:selectedRod,sp:null};
- $('locationControls').classList.add('busy');$('castRod').textContent='收竿';
+ $('locationControls').classList.add('busy');$('locationControls').scrollTop=0;
+ $('castRod').textContent='等待咬钩…';$('riverBackTop').textContent='放弃钓鱼';
  fishingFeedback('正在抛竿……');drawFishingCast('cast',0);
 }
 function startReel(){
  const f=fishingSession;if(!f||f.phase!=='bite'||!f.sp)return;
  const d=isLegendary(f.sp)?1:clamp(f.sp.rarity/100,0,1);
  f.phase='reel';f.elapsed=0;f.game=newReel(d);
- $('castRod').classList.remove('bite');$('castRod').textContent='放弃钓鱼';
+ $('castRod').classList.remove('bite');$('castRod').classList.add('reeling');$('castRod').textContent='按住收线 ↑';
+ $('castRod').setAttribute('aria-label','按住让绿色区域上升，松开让它下降');
  $('reelPanel').classList.remove('hidden');fishingFeedback('鱼已上钩！');
- paintReel(f.game);$('reelHold').focus({preventScroll:true});
+ paintReel(f.game);
 }
 function paintReel(g){
  $('reelZone').style.top=(g.bar*100)+'%';$('reelZone').style.height=(g.height*100)+'%';$('reelFish').style.top=(g.fish*100)+'%';
@@ -1393,23 +1405,41 @@ function updateFishing(dt){
  }
  drawFishingCast(f.phase,f.elapsed);
 }
-$('castRod').onclick=startFishing;
-const reelButton=$('reelHold');
-let reelPointer=null;
+const reelButton=$('castRod');
+reelButton.onclick=e=>{
+ if(suppressFishingClick&&e.detail!==0){suppressFishingClick=false;return;}
+ suppressFishingClick=false;
+ startFishing();
+};
 function releaseReelPointer(e){
  if(reelPointer===null||(e&&e.pointerId!==reelPointer))return;
  reelPointer=null;setReelHeld(false);
 }
 reelButton.addEventListener('pointerdown',e=>{
- if(fishingSession?.phase!=='reel'||reelPointer!==null||e.button!==0)return;
- e.preventDefault();reelPointer=e.pointerId;
+ if(e.button!==0||reelPointer!==null)return;
+ suppressFishingClick=false;
+ const phase=fishingSession?.phase;
+ if(phase!=='bite'&&phase!=='reel')return;
+ e.preventDefault();suppressFishingClick=true;
+ if(phase==='bite')startReel();
+ if(fishingSession?.phase!=='reel')return;
+ reelPointer=e.pointerId;
  try{reelButton.setPointerCapture(e.pointerId);}catch(err){}
  setReelHeld(true);
 });
 for(const event of ['pointerup','pointercancel','lostpointercapture'])reelButton.addEventListener(event,releaseReelPointer);
 window.addEventListener('pointerup',releaseReelPointer);window.addEventListener('pointercancel',releaseReelPointer);
-reelButton.addEventListener('keydown',e=>{if(e.key===' '||e.key==='ArrowUp'||e.key==='Enter'){e.preventDefault();setReelHeld(true);}});
-reelButton.addEventListener('keyup',e=>{if(e.key===' '||e.key==='ArrowUp'||e.key==='Enter'){e.preventDefault();setReelHeld(false);}});
+reelButton.addEventListener('keydown',e=>{
+ if(![' ','ArrowUp','Enter'].includes(e.key))return;
+ if(!['bite','reel'].includes(fishingSession?.phase))return;
+ e.preventDefault();
+ if(fishingSession.phase==='bite')startReel();
+ setReelHeld(true);
+});
+reelButton.addEventListener('keyup',e=>{
+ if(![' ','ArrowUp','Enter'].includes(e.key)||fishingSession?.phase!=='reel')return;
+ e.preventDefault();setReelHeld(false);
+});
 reelButton.addEventListener('contextmenu',e=>e.preventDefault());
 reelButton.addEventListener('blur',()=>{reelPointer=null;setReelHeld(false);});
 window.addEventListener('blur',()=>{reelPointer=null;setReelHeld(false);});
