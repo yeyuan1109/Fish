@@ -130,7 +130,7 @@ canvas{touch-action:none}
 .catalog-tile canvas{width:100%;max-width:84px;height:auto;aspect-ratio:84/56;image-rendering:pixelated;touch-action:pan-y}
 .catalog-tile .catalog-name{max-width:100%;font-size:12px;line-height:1.25;overflow-wrap:anywhere}
 .catalog-tile small{font-size:10px;color:#b5d3d0;text-shadow:none;font-weight:400}
-.catalog-tile .catalog-rare{color:#f8df9b}
+
 .catalog-detail{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;padding:16px 14px 20px}
 .catalog-hero{background:#264453;border:3px solid #93b3bd;box-shadow:0 4px 0 #0d2129;padding:14px;text-align:center;margin-bottom:15px}
 .catalog-hero canvas{width:min(100%,240px);height:auto;aspect-ratio:2/1;margin:auto;background:repeating-linear-gradient(0deg,#1d3e50 0px,#1d3e50 8px,#24495a 8px,#24495a 16px);border:2px solid #507986;image-rendering:pixelated;touch-action:pan-y}
@@ -172,7 +172,7 @@ canvas{touch-action:none}
         <div class="field"><label>性别</label><strong id="fishGender">-</strong></div>
         <div class="field"><label>体长</label><strong id="fishSize">-</strong></div>
         <div class="field"><label>性格</label><strong id="fishPersonality">-</strong></div>
-        <div class="field"><label>剩余寿命</label><strong id="fishLife">-</strong></div><div class="field"><label>稀有度</label><strong id="fishRarity">-</strong></div>
+        <div class="field"><label>剩余寿命</label><strong id="fishLife">-</strong></div>
       </div>
       <div class="wide">
         <label>饥饿状态</label>
@@ -214,12 +214,12 @@ canvas{touch-action:none}
  <div id="catalogDetail" class="catalog-detail hidden">
   <div class="catalog-hero"><canvas id="catalogArt" width="240" height="120" aria-label="物种像素外观"></canvas><h2 id="catalogName"></h2><small id="catalogCategory"></small></div>
   <div class="modal-grid">
-   <div class="field"><label>稀有度</label><strong id="catalogRarity"></strong></div>
-   <div class="field"><label>成年体长范围</label><strong id="catalogLength"></strong></div>
+   
+   <div class="field life-field"><label>成年体长范围</label><strong id="catalogLength"></strong></div>
   </div>
   <h3>可获得地点</h3>
   <div id="catalogLocations" class="catalog-location-list"></div>
-  <p class="catalog-detail-note">以上为本游戏的物种设定，体长与稀有度是养鱼游戏数值，并非现实生物资料。稀有度不等于捕获概率。</p>
+  <p class="catalog-detail-note">以上体长为本游戏的物种设定，并非现实生物资料。</p>
   <button class="primary" id="catalogDetailBack" type="button" style="width:100%;margin-top:8px">返回图鉴</button>
  </div>
 </div>
@@ -282,7 +282,7 @@ canvas{touch-action:none}
       <h2 id="catchTitle">钓到了小鱼！</h2><canvas id="catchArtPreview" class="fish-art-preview" width="84" height="56" aria-label="鱼获像素外观"></canvas>
       <div class="modal-grid">
         <div class="field"><label>品种</label><strong id="catchSpecies"></strong></div>
-        <div class="field"><label>稀有度</label><strong id="catchRarity"></strong></div>
+        
         <div class="field"><label>性别</label><strong id="catchGender"></strong></div>
         <div class="field"><label>性格</label><strong id="catchPersonality"></strong></div>
         <div class="field"><label>体长</label><strong id="catchSize"></strong></div>
@@ -290,7 +290,7 @@ canvas{touch-action:none}
       </div>
       <p id="catchStatus"></p>
     </div>
-    <label class="rod-label" for="rodSelect">当前鱼竿 · 擅长的稀有度区间</label>
+    <label class="rod-label" for="rodSelect">当前鱼竿</label>
     <select id="rodSelect"></select>
     <p id="rodHint"></p>
     <div class="actions">
@@ -383,10 +383,41 @@ const species=[
 ];
 const starterSpecies=species.slice(0,12);
 // River pools intentionally omit legendary and crab-pot creatures until those mechanics are available.
-const fishingLocations=[{"id":"river","name":"河边","icon":"🌿","desc":"清澈的河水，适合寻找各种淡水鱼。","group":"natural","palette":["#a8d5d5","#f8e9b4","#e4eee0","#779f8a","#4f8274","#2e7790","#3f8da0","#a5a478","#6e9c63"]},{"id":"lake","name":"山间湖泊","icon":"⛰️","desc":"群山环绕的深水湖，有机会遇到大型淡水鱼。","group":"natural","palette":["#a4c7da","#f8e9b4","#dfe9e9","#667f96","#426b7c","#376b95","#518db1","#a5a478","#698b66"]},{"id":"pond","name":"小池塘","icon":"🍃","desc":"宁静的池塘，水草与浅水鱼相伴。","group":"natural","palette":["#bfd7c2","#f6e7a8","#e5ebd6","#8aa57d","#638667","#4c8378","#74a694","#a5a478","#7d9f65"]},{"id":"ocean","name":"海边","icon":"🌊","desc":"开阔的海洋，海鱼和远洋生物在这里出现。","group":"natural","palette":["#a3d5e8","#fbe4aa","#e3f1f5","#a2c8cf","#6ca3b7","#286a9b","#4386b5","#d4b87e","#e5c991"]},{"id":"woods","name":"秘密森林","icon":"🌲","desc":"树荫遮住水面，藏着森林独有的鱼。","group":"adventure","palette":["#9ab9a0","#e8e3a4","#c9dfc5","#466d4d","#355a41","#39766b","#559688","#808660","#47744c"]},{"id":"mine","name":"矿洞","icon":"💎","desc":"幽暗矿洞中的地下水域，能遇到奇特的矿洞鱼。","group":"adventure","palette":["#343b50","#a8d9e0","#59667c","#4e5268","#35394c","#345b7a","#507e9d","#777582","#52576a"]},{"id":"desert","name":"沙漠绿洲","icon":"🌵","desc":"沙漠中的一池清水，孕育着少见的耐热鱼。","group":"adventure","palette":["#eac99e","#fff0ad","#f1dfb7","#c3a06d","#a88855","#499092","#71b4ac","#c6a56b","#d7b87c"]},{"id":"swamp","name":"沼泽","icon":"🍂","desc":"幽深的湿地里潜伏着不寻常的鱼。","group":"adventure","palette":["#88977b","#d2c792","#a6b19a","#4f6652","#394c3b","#47675a","#65816b","#80745c","#5d704e"]},{"id":"sewer","name":"下水道","icon":"🧪","desc":"阴暗的地下水渠中也有生命。","group":"adventure","palette":["#48504c","#bfd18d","#6b7562","#515b52","#303f36","#4f7160","#6a9172","#777e6e","#4b6050"]},{"id":"bug_lair","name":"虫穴水域","icon":"🍄","desc":"幽静的地下水域，有独特的鱼类。","group":"adventure","palette":["#656075","#e3c6d5","#8d7d98","#51495c","#3e3d50","#486b77","#67929b","#8a7c89","#69627b"]},{"id":"island","name":"热带岛屿","icon":"🏝️","desc":"温暖的岛屿周围聚集着热带水生生物。","group":"adventure","palette":["#91d6db","#fff0a7","#e7f5e7","#70ad88","#3d9878","#2e9b9d","#63c0b7","#dfc289","#c6d493"]},{"id":"submarine","name":"夜市潜水艇","icon":"🌙","desc":"潜入深海，寻找夜市专属的神秘生物。","group":"adventure","palette":["#172941","#e1e8bc","#445675","#273c58","#1a2c46","#214c76","#376c9c","#65778c","#435c75"]},{"id":"legendary","name":"传奇鱼区","icon":"⭐","desc":"五种传奇鱼的专属挑战区，任何鱼竿都有机会。","group":"special","palette":["#b8b6cf","#fff2b5","#e8deef","#8b83aa","#5c658b","#4b6f9c","#718cbb","#b4a287","#8d9e89"]},{"id":"legendary2","name":"传奇鱼 II","icon":"✨","desc":"五种传奇鱼二代的专属挑战区。","group":"special","palette":["#b1c6d9","#f4d9ff","#e6e5ff","#8078ae","#655783","#58669c","#8797cf","#a3a2c2","#8a8fbe"]},{"id":"crabpot","name":"蟹笼区","icon":"🦀","desc":"收取蟹笼，获得虾、蟹和贝类，不需要鱼竿。","group":"special","palette":["#b6d8c9","#fff1bf","#e4eee0","#799c83","#557e6a","#367f87","#66aaa6","#baaa83","#8ea17a"]}];
+const fishingLocations=[{"id":"river","name":"河边","icon":"🌿","desc":"清澈的河水，适合寻找各种淡水鱼。","group":"natural","palette":["#a8d5d5","#f8e9b4","#e4eee0","#779f8a","#4f8274","#2e7790","#3f8da0","#a5a478","#6e9c63"]},{"id":"lake","name":"山间湖泊","icon":"⛰️","desc":"群山环绕的深水湖，有机会遇到大型淡水鱼。","group":"natural","palette":["#a4c7da","#f8e9b4","#dfe9e9","#667f96","#426b7c","#376b95","#518db1","#a5a478","#698b66"]},{"id":"pond","name":"小池塘","icon":"🍃","desc":"宁静的池塘，水草与浅水鱼相伴。","group":"natural","palette":["#bfd7c2","#f6e7a8","#e5ebd6","#8aa57d","#638667","#4c8378","#74a694","#a5a478","#7d9f65"]},{"id":"ocean","name":"海边","icon":"🌊","desc":"开阔的海洋，海鱼和远洋生物在这里出现。","group":"natural","palette":["#a3d5e8","#fbe4aa","#e3f1f5","#a2c8cf","#6ca3b7","#286a9b","#4386b5","#d4b87e","#e5c991"]},{"id":"woods","name":"秘密森林","icon":"🌲","desc":"树荫遮住水面，藏着森林独有的鱼。","group":"adventure","palette":["#9ab9a0","#e8e3a4","#c9dfc5","#466d4d","#355a41","#39766b","#559688","#808660","#47744c"]},{"id":"mine","name":"矿洞","icon":"💎","desc":"幽暗矿洞中的地下水域，能遇到奇特的矿洞鱼。","group":"adventure","palette":["#343b50","#a8d9e0","#59667c","#4e5268","#35394c","#345b7a","#507e9d","#777582","#52576a"]},{"id":"desert","name":"沙漠绿洲","icon":"🌵","desc":"沙漠中的一池清水，孕育着少见的耐热鱼。","group":"adventure","palette":["#eac99e","#fff0ad","#f1dfb7","#c3a06d","#a88855","#499092","#71b4ac","#c6a56b","#d7b87c"]},{"id":"swamp","name":"沼泽","icon":"🍂","desc":"幽深的湿地里潜伏着不寻常的鱼。","group":"adventure","palette":["#88977b","#d2c792","#a6b19a","#4f6652","#394c3b","#47675a","#65816b","#80745c","#5d704e"]},{"id":"sewer","name":"下水道","icon":"🧪","desc":"阴暗的地下水渠中也有生命。","group":"adventure","palette":["#48504c","#bfd18d","#6b7562","#515b52","#303f36","#4f7160","#6a9172","#777e6e","#4b6050"]},{"id":"bug_lair","name":"虫穴水域","icon":"🍄","desc":"幽静的地下水域，有独特的鱼类。","group":"adventure","palette":["#656075","#e3c6d5","#8d7d98","#51495c","#3e3d50","#486b77","#67929b","#8a7c89","#69627b"]},{"id":"island","name":"热带岛屿","icon":"🏝️","desc":"温暖的岛屿周围聚集着热带水生生物。","group":"adventure","palette":["#91d6db","#fff0a7","#e7f5e7","#70ad88","#3d9878","#2e9b9d","#63c0b7","#dfc289","#c6d493"]},{"id":"submarine","name":"夜市潜水艇","icon":"🌙","desc":"潜入深海，寻找夜市专属的神秘生物。","group":"adventure","palette":["#172941","#e1e8bc","#445675","#273c58","#1a2c46","#214c76","#376c9c","#65778c","#435c75"]},{"id":"crabpot","name":"蟹笼区","icon":"🦀","desc":"收取蟹笼，获得虾、蟹和贝类，不需要鱼竿。","group":"special","palette":["#b6d8c9","#fff1bf","#e4eee0","#799c83","#557e6a","#367f87","#66aaa6","#baaa83","#8ea17a"]}];
+function isLegendary(sp){return sp.habitats.includes('legendary')||sp.habitats.includes('legendary2');}
+const legendarySpecies=species.filter(isLegendary);
+const legendaryWaters=fishingLocations.filter(loc=>loc.id!=='crabpot').map(loc=>loc.id);
+// Static public pool. Never expose the live legendary schedule via catalog or map counts.
 function poolFor(locationId){
- const special=['legendary','legendary2','crabpot'];
- return species.filter(sp=>sp.habitats.includes(locationId)&&(special.includes(locationId)||!sp.habitats.some(h=>special.includes(h))));
+ if(!fishingLocations.some(loc=>loc.id===locationId))return [];
+ return species.filter(sp=>!isLegendary(sp)&&sp.habitats.includes(locationId)&&(locationId==='crabpot'||!sp.habitats.includes('crabpot')));
+}
+function localDayKey(date){
+ return date.getFullYear()+'-'+String(date.getMonth()+1).padStart(2,'0')+'-'+String(date.getDate()).padStart(2,'0');
+}
+function spreadHash(value){
+ let h=2166136261;for(const ch of String(value))h=Math.imul(h^ch.charCodeAt(0),16777619);
+ h^=h>>>16;h=Math.imul(h,0x7feb352d);h^=h>>>15;h=Math.imul(h,0x846ca68b);return (h^(h>>>16))>>>0;
+}
+function generateLegendSchedule(seed,day){
+ return legendarySpecies.map(sp=>({
+   speciesId:sp.id,
+   location:legendaryWaters[spreadHash(seed+'|'+day+'|'+sp.id+'|location')%legendaryWaters.length],
+   hour:spreadHash(seed+'|'+day+'|'+sp.id+'|hour')%24
+ }));
+}
+let legendScheduleCache=null;
+function activeLegendarySpecies(locationId,date,seed){
+ if(locationId==='crabpot'||!legendaryWaters.includes(locationId))return [];
+ const day=localDayKey(date);
+ if(!legendScheduleCache||legendScheduleCache.day!==day||legendScheduleCache.seed!==seed){
+   legendScheduleCache={day,seed,entries:generateLegendSchedule(seed,day)};
+ }
+ const active=new Set(legendScheduleCache.entries.filter(e=>e.location===locationId&&e.hour===date.getHours()).map(e=>e.speciesId));
+ return legendarySpecies.filter(sp=>active.has(sp.id));
+}
+function liveFishingPool(locationId,date,seed){
+ return [...poolFor(locationId),...activeLegendarySpecies(locationId,date,seed)];
 }
 
 const rods=[
@@ -401,10 +432,10 @@ function riverWeight(rarity,rod){
  const base=1+(100-rarity)/25;
  return base*Math.max(.2,5*Math.exp(-distance/10));
 }
-function pickLocationSpecies(locationId,rod){
- const pool=poolFor(locationId);
+function pickLocationSpecies(locationId,rod,date=new Date(),seed=state.legendSeed){
+ const pool=liveFishingPool(locationId,date,seed);
  if(!pool.length)return null;
- const weights=pool.map(sp=>locationId==='crabpot'?1+(100-sp.rarity)/25:riverWeight(sp.rarity,rod));
+ const weights=pool.map(sp=>locationId==='crabpot'?1+(100-sp.rarity)/25:riverWeight(sp.rarity,rod)*(isLegendary(sp)?0.25:1));
  let draw=Math.random()*weights.reduce((a,b)=>a+b,0);
  for(let i=0;i<pool.length;i++){draw-=weights[i];if(draw<0)return pool[i];}
  return pool[pool.length-1];
@@ -475,6 +506,11 @@ function migrateFish(raw,index){const t=Date.now();
 }
 if(!Array.isArray(state.fish)||!state.fish.length){state.fish=Array.from({length:5},(_,i)=>createFish(undefined,now));}
 state.fish=state.fish.map(migrateFish);
+// Persistent per-save seed makes the schedule stable on reload, but different each local date.
+if(typeof state.legendSeed!=='string'||state.legendSeed.length<8){
+ try{const a=new Uint32Array(4);globalThis.crypto.getRandomValues(a);state.legendSeed=Array.from(a,n=>n.toString(16).padStart(8,'0')).join('');}
+ catch(e){state.legendSeed=String(Date.now())+'-'+Math.random().toString(36).slice(2);}
+}
 // Preserve a private local discovery ledger for future collection unlocks; no entry is locked in V1.7.
 const knownSpeciesIds=new Set(species.map(sp=>sp.id));
 state.discoveredSpecies=[...new Set((Array.isArray(state.discoveredSpecies)?state.discoveredSpecies:[]).filter(id=>knownSpeciesIds.has(id)))];
@@ -532,7 +568,7 @@ function renderModal(){
   $('fishGender').textContent=f.gender;
   $('fishSpecies').textContent=speciesOf(f).name;
   renderSpritePreview('fishArtPreview',f.species);
-  $('fishRarity').textContent=speciesOf(f).rarity??'未设定';
+
   $('fishSize').textContent=lengthLabel(f);
   $('fishPersonality').textContent=f.personality;
   $('fishLife').textContent=remainingDays(f)+' 天';
@@ -672,12 +708,12 @@ $('add').onclick=()=>{
 let selectedRod=rods.find(r=>r.id===state.rodId)||rods[0];
 let selectedLocation=fishingLocations[0];
 for(const rod of rods){
- const option=document.createElement('option');option.value=rod.id;option.textContent=rod.name+' · '+rod.min+'–'+rod.max;
+ const option=document.createElement('option');option.value=rod.id;option.textContent=rod.name;
  $('rodSelect').appendChild(option);
 }
 function renderRod(){
  $('rodSelect').value=selectedRod.id;
- $('rodHint').textContent='更容易钓到稀有度 '+selectedRod.min+'–'+selectedRod.max+' 的鱼；其他鱼种也有机会。';
+ $('rodHint').textContent='不同鱼竿有不同的钓鱼表现，可以自由尝试。';
 }
 function setRod(id){
  const rod=rods.find(r=>r.id===id);if(!rod)return;
@@ -699,14 +735,12 @@ const landmarks={
  bug_lair:'<g fill="#b794b6"><path d="M8 31h6v-7h12v7h6v5H8z M137 37h5v-8h10v8h5v5h-20z"/></g><path fill="#cbbba2" d="M18 36h5v10h-5z M145 42h4v7h-4z"/>',
  island:'<path fill="#946e4b" d="M143 18h4v31h-4z"/><path fill="#45875b" d="M129 18h13V9h6v7h12v5h-12v9h-5V21h-14z"/>',
  submarine:'<path fill="#c8cfe5" d="M110 15h1v3h-1z M140 28h2v2h-2z M24 12h2v2h-2z"/><path fill="#d7d1a4" d="M115 11h10v13h-10z"/><path fill="#172941" d="M121 10h8v10h-8z"/>',
- legendary:'<path fill="#fff0b0" d="M135 10h3v5h5v3h-5v5h-3v-5h-5v-3h5z M67 23h2v3h3v2h-3v3h-2v-3h-3v-2h3z"/>',
- legendary2:'<g fill="#f1d7ff"><path d="M130 9h3v5h5v3h-5v5h-3v-5h-5v-3h5z M74 17h2v3h3v2h-3v3h-2v-3h-3v-2h3z"/></g>',
  crabpot:'<g stroke="#604b32" stroke-width="2" fill="#be985f"><path d="M99 82h22v13H99z"/><path d="M104 82v13m6-13v13m6-13v13M99 88h22"/></g>'
 };
 function renderLocation(){
  const loc=selectedLocation;
  $('locationTitle').textContent=loc.name+(loc.id==='crabpot'?' · 收笼':'钓鱼');
- $('locationCaption').textContent=loc.desc+' 当前水域 '+poolFor(loc.id).length+' 种生物。';
+ $('locationCaption').textContent=loc.desc;
  $('locationControls').classList.toggle('crabpot',loc.id==='crabpot');
  $('castRod').textContent=loc.id==='crabpot'?'收取蟹笼':'开始钓鱼';
  $('catchCard').classList.add('hidden');
@@ -737,8 +771,7 @@ function buildFishingMap(){
  const groups=[['natural','日常水域'],['adventure','探索水域'],['special','特殊水域']];
  const root=$('mapGroups');
  root.replaceChildren();
- const allIds=new Set(fishingLocations.flatMap(loc=>poolFor(loc.id).map(sp=>sp.id)));
- $('mapSummary').textContent='共 '+fishingLocations.length+' 个地点 · '+allIds.size+' 种生物可获得。选择任意地点开始探索。';
+ $('mapSummary').textContent='共 '+fishingLocations.length+' 个地点 · 选择任意地点开始探索。';
  for(const [key,label] of groups){
    const group=document.createElement('div');group.className='map-group';
    const h=document.createElement('h2');h.textContent=label;group.appendChild(h);
@@ -748,8 +781,7 @@ function buildFishingMap(){
      button.style.borderColor=loc.palette[3];button.style.background=loc.palette[5];
      const icon=document.createElement('span');icon.className='spot-icon';icon.textContent=loc.icon;icon.setAttribute('aria-hidden','true');
      const name=document.createElement('span');name.className='spot-name';name.textContent=loc.name;
-     const count=document.createElement('small');count.textContent=poolFor(loc.id).length+' 种';
-     button.append(icon,name,count);button.onclick=()=>{selectedLocation=loc;renderLocation();showFishingScreen('location');};
+     button.append(icon,name);button.onclick=()=>{selectedLocation=loc;renderLocation();showFishingScreen('location');};
      grid.appendChild(button);
    }
    group.appendChild(grid);root.appendChild(group);
@@ -759,8 +791,7 @@ function buildFishingMap(){
 /* All entries are visible, regardless of whether the species has been discovered. */
 function catalogPlaces(sp){return fishingLocations.filter(loc=>poolFor(loc.id).some(f=>f.id===sp.id));}
 function catalogCategory(sp){
- if(sp.habitats.includes('legendary2'))return '传奇鱼 II';
- if(sp.habitats.includes('legendary'))return '传奇鱼';
+ if(isLegendary(sp))return '水生生物';
  if(sp.habitats.includes('crabpot'))return '蟹笼生物';
  if(sp.habitats.includes('submarine')&&catalogPlaces(sp).length===1)return '夜市水生生物';
  return '普通水生生物';
@@ -785,11 +816,10 @@ function renderCatalog(){
  $('catalogEmpty').classList.toggle('hidden',list.length!==0);
  for(const sp of list){
    const tile=document.createElement('button');tile.type='button';tile.className='catalog-tile';tile.dataset.species=sp.id;
-   tile.setAttribute('aria-label',sp.name+'，稀有度 '+sp.rarity+'，查看资料');
+   tile.setAttribute('aria-label',sp.name+'，查看资料');
    const canvas=document.createElement('canvas');canvas.width=84;canvas.height=56;canvas.setAttribute('aria-hidden','true');paintCatalogSprite(canvas,sp);
    const name=document.createElement('span');name.className='catalog-name';name.textContent=sp.name;
-   const rarity=document.createElement('small');rarity.className=sp.rarity>=85?'catalog-rare':'';rarity.textContent='稀有度 '+sp.rarity;
-   tile.append(canvas,name,rarity);tile.onclick=()=>openCatalogDetail(sp.id);fragment.appendChild(tile);
+   tile.append(canvas,name);tile.onclick=()=>openCatalogDetail(sp.id);fragment.appendChild(tile);
  }
  grid.replaceChildren(fragment);
 }
@@ -799,10 +829,11 @@ function openCatalogDetail(id){
  $('catalogTitle').textContent='物种资料';$('catalogSubtitle').textContent='鱼类图鉴 · '+sp.name;
  $('catalogBack').textContent='返回图鉴';
  $('catalogName').textContent=sp.name;$('catalogCategory').textContent=catalogCategory(sp);
- $('catalogRarity').textContent=sp.rarity+' / 100';
+
  $('catalogLength').textContent=sp.min.toFixed(2)+'–'+sp.max.toFixed(2)+' 米';
  const locs=$('catalogLocations');locs.replaceChildren();
- for(const loc of catalogPlaces(sp)){const chip=document.createElement('span');chip.textContent=loc.icon+' '+loc.name;locs.appendChild(chip);}
+ if(isLegendary(sp)){const chip=document.createElement('span');chip.textContent='未知';locs.appendChild(chip);}
+ else for(const loc of catalogPlaces(sp)){const chip=document.createElement('span');chip.textContent=loc.icon+' '+loc.name;locs.appendChild(chip);}
  paintCatalogSprite($('catalogArt'),sp);
  $('catalogFilters').classList.add('hidden');$('catalogList').classList.add('hidden');$('catalogDetail').classList.remove('hidden');
  $('catalogDetail').scrollTop=0;$('catalogBack').focus({preventScroll:true});
@@ -842,7 +873,7 @@ $('castRod').onclick=()=>{
  $('catchTitle').textContent=(selectedLocation.id==='crabpot'?'收到了 ':'钓到了 ')+sp.name+'！';
  $('catchSpecies').textContent=sp.name;
  renderSpritePreview('catchArtPreview',sp.id);
- $('catchRarity').textContent=sp.rarity+' / 100';
+
  $('catchGender').textContent=fish.gender;
  $('catchPersonality').textContent=fish.personality;
  $('catchSize').textContent=lengthLabel(fish);
