@@ -92,6 +92,26 @@ canvas{touch-action:none}
 #river .water-wave{animation:riverFlow 5s linear infinite}
 @keyframes riverFlow{0%,100%{transform:translateX(0)}50%{transform:translateX(7px)}}
 @media(prefers-reduced-motion:reduce){#river .water-wave{animation:none}}
+
+/* V1.5.0: fishing world map */
+#fishingMap{position:absolute;inset:0;z-index:8;background:#102833;display:flex;flex-direction:column;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);overflow:hidden}
+#fishingMap header{flex:none}
+.map-scroll{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;touch-action:pan-y;padding:12px 14px 18px}
+.map-banner{border:3px solid #8baa9c;background:#315b4d;overflow:hidden;box-shadow:0 4px 0 #0d2129}
+.map-banner svg{width:100%;height:auto;display:block;max-height:140px;shape-rendering:crispEdges}
+.map-intro{font-size:12px;color:#b5d3d0;line-height:1.6;margin:12px 0}
+.map-group h2{font-size:13px;letter-spacing:1px;margin:16px 0 8px;color:#e6e8bf}
+.map-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.map-spot{min-width:0;min-height:87px;padding:8px 3px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:4px;border-color:#8daaab;background:#294957;box-shadow:0 3px 0 #0d2129;touch-action:manipulation}
+.map-spot .spot-icon{display:block;font-size:21px;line-height:1.2}
+.map-spot .spot-name{font-size:13px;line-height:1.2;overflow-wrap:anywhere}
+.map-spot small{font-size:10px;color:#c2ddd4;font-weight:400;text-shadow:none}
+#river .location-caption{flex:none;background:#1d3b47;color:#d4e4d7;padding:8px 14px;font-size:11px;line-height:1.5;border-top:2px solid #42636b}
+#river .river-art svg{min-height:100px}
+#river .river-controls.crabpot .rod-label,#river .river-controls.crabpot #rodSelect,#river .river-controls.crabpot #rodHint,#river .river-controls.crabpot #changeRod{display:none}
+#river .river-controls.crabpot #riverBack{grid-column:1/-1}
+@media(max-width:330px){.map-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.map-spot{min-height:76px}}
+
 </style>
 </head>
 <body>
@@ -146,8 +166,33 @@ canvas{touch-action:none}
     <button id="add">新小鱼</button>
   </div>
 </section>
+
+<div id="fishingMap" class="hidden" aria-hidden="true">
+  <header><div><h1>钓鱼地图</h1><small id="mapCapacity">鱼缸容量</small></div><button type="button" id="mapBack" class="tag">返回鱼缸</button></header>
+  <div class="map-scroll">
+    <div class="map-banner">
+      <svg viewBox="0 0 240 88" role="img" aria-label="原创像素风世界地图，山脉、河流、森林、海洋和岛屿">
+        <path fill="#4d8997" d="M0 0h240v88H0z"/>
+        <path fill="#bfc08c" d="M0 0h168v12h22v18h-12v20h-20v14h-31v12H70V66H40V56H0z"/>
+        <path fill="#72986c" d="M0 0h164v10h20v17h-12v20h-20v13h-30v12H74V62H44V52H0z"/>
+        <path fill="#b7c49c" d="M5 12h16V4h19v8h12v8H5z M82 15h18V7h18v8h14v9H82z"/>
+        <path fill="#577477" d="M12 17h12V9h10v8h13v12H12z M90 18h11V10h14v9h10v11H90z"/>
+        <path fill="#5d9da5" d="M50 10h32v9H50z M60 19h10v15h17v11H75v12H62v9H50V52h13V37H50z M100 37h24v14h-24z"/>
+        <path fill="#b1ae79" d="M0 45h40v12h-9v10H0z M129 23h29v19h-29z"/>
+        <path fill="#477858" d="M16 31h9v-9h8v9h9v11H16z M94 49h8v-9h8v9h9v11H94z M137 10h8V3h8v7h7v10h-23z"/>
+        <path fill="#dbc99a" d="M24 48h10v6h15v-5h18v6h19v-8h20v-6h24v6h-20v7H90v8H74v-7H53v6H34z"/>
+        <path fill="#8fbc79" d="M194 54h30v7h8v13h-12v7h-26v-8h-9V61h9z"/>
+        <path fill="#d8bf86" d="M190 68h36v6h-10v5h-22v-5h-4z"/>
+        <path fill="#c7e5d6" d="M178 39h16v2h-16z M204 18h18v2h-18z M158 79h17v2h-17z"/>
+        <path fill="#f4df9d" d="M210 8h10v10h-10z"/>
+      </svg>
+    </div>
+    <p class="map-intro" id="mapSummary">选择一个地点开始钓鱼。</p>
+    <div id="mapGroups"></div>
+  </div>
+</div>
 <div id="river" class="hidden" aria-hidden="true">
-  <header><div><h1>河边钓鱼</h1><small id="riverCapacity">鱼缸容量</small></div><button id="riverBackTop" class="tag" type="button">返回鱼缸</button></header>
+  <header><div><h1 id="locationTitle">河边钓鱼</h1><small id="riverCapacity">鱼缸容量</small></div><button id="riverBackTop" class="tag" type="button">返回地图</button></header>
   <div class="river-art">
     <svg viewBox="0 0 160 112" preserveAspectRatio="xMidYMid slice" aria-label="像素风河岸，主角正拿着鱼竿" role="img">
       <path fill="#a8d5d5" d="M0 0H160V112H0z"/>
@@ -175,7 +220,8 @@ canvas{touch-action:none}
       </g>
     </svg>
   </div>
-  <div class="river-controls">
+  <div id="locationCaption" class="location-caption"></div>
+  <div class="river-controls" id="locationControls">
     <div id="catchCard" class="hidden" role="status" aria-live="polite">
       <h2 id="catchTitle">钓到了小鱼！</h2>
       <div class="modal-grid">
@@ -194,7 +240,7 @@ canvas{touch-action:none}
     <div class="actions">
       <button class="primary" id="castRod" type="button">开始钓鱼</button>
       <button id="changeRod" type="button">换鱼竿</button>
-      <button id="riverBack" type="button">返回鱼缸</button>
+      <button id="riverBack" type="button">返回地图</button>
     </div>
   </div>
 </div>
@@ -281,7 +327,12 @@ const species=[
 ];
 const starterSpecies=species.slice(0,12);
 // River pools intentionally omit legendary and crab-pot creatures until those mechanics are available.
-const riverPool=species.filter(sp=>sp.habitats.includes('river')&&!sp.habitats.some(h=>['legendary','legendary2','crabpot'].includes(h))).map(({id,rarity})=>({id,rarity}));
+const fishingLocations=[{"id":"river","name":"河边","icon":"🌿","desc":"清澈的河水，适合寻找各种淡水鱼。","group":"natural","palette":["#a8d5d5","#f8e9b4","#e4eee0","#779f8a","#4f8274","#2e7790","#3f8da0","#a5a478","#6e9c63"]},{"id":"lake","name":"山间湖泊","icon":"⛰️","desc":"群山环绕的深水湖，有机会遇到大型淡水鱼。","group":"natural","palette":["#a4c7da","#f8e9b4","#dfe9e9","#667f96","#426b7c","#376b95","#518db1","#a5a478","#698b66"]},{"id":"pond","name":"小池塘","icon":"🍃","desc":"宁静的池塘，水草与浅水鱼相伴。","group":"natural","palette":["#bfd7c2","#f6e7a8","#e5ebd6","#8aa57d","#638667","#4c8378","#74a694","#a5a478","#7d9f65"]},{"id":"ocean","name":"海边","icon":"🌊","desc":"开阔的海洋，海鱼和远洋生物在这里出现。","group":"natural","palette":["#a3d5e8","#fbe4aa","#e3f1f5","#a2c8cf","#6ca3b7","#286a9b","#4386b5","#d4b87e","#e5c991"]},{"id":"woods","name":"秘密森林","icon":"🌲","desc":"树荫遮住水面，藏着森林独有的鱼。","group":"adventure","palette":["#9ab9a0","#e8e3a4","#c9dfc5","#466d4d","#355a41","#39766b","#559688","#808660","#47744c"]},{"id":"mine","name":"矿洞","icon":"💎","desc":"幽暗矿洞中的地下水域，能遇到奇特的矿洞鱼。","group":"adventure","palette":["#343b50","#a8d9e0","#59667c","#4e5268","#35394c","#345b7a","#507e9d","#777582","#52576a"]},{"id":"desert","name":"沙漠绿洲","icon":"🌵","desc":"沙漠中的一池清水，孕育着少见的耐热鱼。","group":"adventure","palette":["#eac99e","#fff0ad","#f1dfb7","#c3a06d","#a88855","#499092","#71b4ac","#c6a56b","#d7b87c"]},{"id":"swamp","name":"沼泽","icon":"🍂","desc":"幽深的湿地里潜伏着不寻常的鱼。","group":"adventure","palette":["#88977b","#d2c792","#a6b19a","#4f6652","#394c3b","#47675a","#65816b","#80745c","#5d704e"]},{"id":"sewer","name":"下水道","icon":"🧪","desc":"阴暗的地下水渠中也有生命。","group":"adventure","palette":["#48504c","#bfd18d","#6b7562","#515b52","#303f36","#4f7160","#6a9172","#777e6e","#4b6050"]},{"id":"bug_lair","name":"虫穴水域","icon":"🍄","desc":"幽静的地下水域，有独特的鱼类。","group":"adventure","palette":["#656075","#e3c6d5","#8d7d98","#51495c","#3e3d50","#486b77","#67929b","#8a7c89","#69627b"]},{"id":"island","name":"热带岛屿","icon":"🏝️","desc":"温暖的岛屿周围聚集着热带水生生物。","group":"adventure","palette":["#91d6db","#fff0a7","#e7f5e7","#70ad88","#3d9878","#2e9b9d","#63c0b7","#dfc289","#c6d493"]},{"id":"submarine","name":"夜市潜水艇","icon":"🌙","desc":"潜入深海，寻找夜市专属的神秘生物。","group":"adventure","palette":["#172941","#e1e8bc","#445675","#273c58","#1a2c46","#214c76","#376c9c","#65778c","#435c75"]},{"id":"legendary","name":"传奇鱼区","icon":"⭐","desc":"五种传奇鱼的专属挑战区，任何鱼竿都有机会。","group":"special","palette":["#b8b6cf","#fff2b5","#e8deef","#8b83aa","#5c658b","#4b6f9c","#718cbb","#b4a287","#8d9e89"]},{"id":"legendary2","name":"传奇鱼 II","icon":"✨","desc":"五种传奇鱼二代的专属挑战区。","group":"special","palette":["#b1c6d9","#f4d9ff","#e6e5ff","#8078ae","#655783","#58669c","#8797cf","#a3a2c2","#8a8fbe"]},{"id":"crabpot","name":"蟹笼区","icon":"🦀","desc":"收取蟹笼，获得虾、蟹和贝类，不需要鱼竿。","group":"special","palette":["#b6d8c9","#fff1bf","#e4eee0","#799c83","#557e6a","#367f87","#66aaa6","#baaa83","#8ea17a"]}];
+function poolFor(locationId){
+ const special=['legendary','legendary2','crabpot'];
+ return species.filter(sp=>sp.habitats.includes(locationId)&&(special.includes(locationId)||!sp.habitats.some(h=>special.includes(h))));
+}
+
 const rods=[
  {id:'wood',name:'旧木竿',min:1,max:30},
  {id:'light',name:'轻便河竿',min:20,max:45},
@@ -294,11 +345,13 @@ function riverWeight(rarity,rod){
  const base=1+(100-rarity)/25;
  return base*Math.max(.2,5*Math.exp(-distance/10));
 }
-function pickRiverSpecies(rod){
- const weights=riverPool.map(f=>riverWeight(f.rarity,rod));
+function pickLocationSpecies(locationId,rod){
+ const pool=poolFor(locationId);
+ if(!pool.length)return null;
+ const weights=pool.map(sp=>locationId==='crabpot'?1+(100-sp.rarity)/25:riverWeight(sp.rarity,rod));
  let draw=Math.random()*weights.reduce((a,b)=>a+b,0);
- for(let i=0;i<weights.length;i++){draw-=weights[i];if(draw<0)return species.find(s=>s.id===riverPool[i].id);}
- return species.find(s=>s.id===riverPool[riverPool.length-1].id);
+ for(let i=0;i<pool.length;i++){draw-=weights[i];if(draw<0)return pool[i];}
+ return pool[pool.length-1];
 }
 const personalities=[
 {name:'活泼',speed:1.55,turn:.65},
@@ -398,6 +451,7 @@ resize();window.addEventListener('resize',resize);if(window.ResizeObserver)new R
 function update(){
   $('count').textContent='去钓鱼';
   $('riverCapacity').textContent=state.fish.length+' 条小鱼 · 容量 '+usedSpace()+' / '+CAPACITY;
+  $('mapCapacity').textContent=$('riverCapacity').textContent;
   const used=usedSpace();
   $('capacity').textContent=used+' / '+CAPACITY;
   $('capacityBar').style.width=Math.min(100,used)+'%';
@@ -496,6 +550,7 @@ $('add').onclick=()=>{
 };
 // Use the same aquarium state and capacity rules for river catches.
 let selectedRod=rods.find(r=>r.id===state.rodId)||rods[0];
+let selectedLocation=fishingLocations[0];
 for(const rod of rods){
  const option=document.createElement('option');option.value=rod.id;option.textContent=rod.name+' · '+rod.min+'–'+rod.max;
  $('rodSelect').appendChild(option);
@@ -508,27 +563,93 @@ function setRod(id){
  const rod=rods.find(r=>r.id===id);if(!rod)return;
  selectedRod=rod;state.rodId=rod.id;renderRod();save();
 }
-function setRiverOpen(open){
- closeModal();
- $('river').classList.toggle('hidden',!open);
- $('river').setAttribute('aria-hidden',String(!open));
- for(const node of [$('count').closest('header'),$('tank'),$('feed').closest('section')]){
-   node.inert=open;
- }
- if(open){tickState();save();renderRod();$('castRod').focus({preventScroll:true});}
- else {$('count').focus({preventScroll:true});}
+
+const sceneSvg=$('river').querySelector('.river-art svg');
+const sceneOriginal=sceneSvg.innerHTML;
+const sceneBase=['#a8d5d5','#f8e9b4','#e4eee0','#779f8a','#4f8274','#2e7790','#3f8da0','#a5a478','#6e9c63'];
+const landmarks={
+ lake:'<path fill="#526c87" d="M0 42h8V32h9V20h9V9h9v13h9v11h9v9z M103 42V30h11V17h10V7h9v14h10v12h17v9z"/><path fill="#e6eee9" d="M26 9h9v13h9v5H17v-7h9z M124 7h9v14h10v4h-29v-8h10z"/>',
+ pond:'<g fill="#d2e2aa"><path d="M70 84h12v3H70z M105 98h10v3h-10z M133 68h13v3h-13z"/></g><path fill="#f4bbcc" d="M75 81h3v4h-3z M137 65h3v4h-3z"/>',
+ ocean:'<path fill="#eee5d0" d="M125 30h2v16h-2z M127 31l10 13h-10z M118 46h22l-4 4h-14z"/>',
+ woods:'<g fill="#315c46"><path d="M0 42V24h7V13h8v11h7v18z M137 45V23h7V9h9v14h7v22z"/></g><path fill="#b6ad73" d="M12 40h3v12h-3z M148 41h3v12h-3z"/>',
+ mine:'<path fill="#323747" d="M0 0h160v13h-14v12h-11v-9h-9V5H44v10H32v14H20V17H9v12H0z"/><path fill="#8ed2d9" d="M134 38h4v-8h4v8h4v7h-12z M12 32h3v-8h4v8h3v7H12z"/>',
+ desert:'<path fill="#668b65" d="M13 32h4V15h5v11h5v-8h4v14h-9v15h-5V36h-8V23h4z M143 41V23h5v18h-5z"/>',
+ swamp:'<path fill="#435440" d="M0 40h8V18h8v22h9v8H0z M136 44V20h8V8h7v26h9v10z"/><path fill="#b5cb74" d="M72 67h12v2H72z M113 82h14v2h-14z"/>',
+ sewer:'<path fill="#414b44" d="M0 0h160v34h-23v-7h-17v-9H40v9H23v7H0z"/><path fill="#9db47a" d="M75 13h10v10H75z M78 10h4v16h-4z"/>',
+ bug_lair:'<g fill="#b794b6"><path d="M8 31h6v-7h12v7h6v5H8z M137 37h5v-8h10v8h5v5h-20z"/></g><path fill="#cbbba2" d="M18 36h5v10h-5z M145 42h4v7h-4z"/>',
+ island:'<path fill="#946e4b" d="M143 18h4v31h-4z"/><path fill="#45875b" d="M129 18h13V9h6v7h12v5h-12v9h-5V21h-14z"/>',
+ submarine:'<path fill="#c8cfe5" d="M110 15h1v3h-1z M140 28h2v2h-2z M24 12h2v2h-2z"/><path fill="#d7d1a4" d="M115 11h10v13h-10z"/><path fill="#172941" d="M121 10h8v10h-8z"/>',
+ legendary:'<path fill="#fff0b0" d="M135 10h3v5h5v3h-5v5h-3v-5h-5v-3h5z M67 23h2v3h3v2h-3v3h-2v-3h-3v-2h3z"/>',
+ legendary2:'<g fill="#f1d7ff"><path d="M130 9h3v5h5v3h-5v5h-3v-5h-5v-3h5z M74 17h2v3h3v2h-3v3h-2v-3h-3v-2h3z"/></g>',
+ crabpot:'<g stroke="#604b32" stroke-width="2" fill="#be985f"><path d="M99 82h22v13H99z"/><path d="M104 82v13m6-13v13m6-13v13M99 88h22"/></g>'
+};
+function renderLocation(){
+ const loc=selectedLocation;
+ $('locationTitle').textContent=loc.name+(loc.id==='crabpot'?' · 收笼':'钓鱼');
+ $('locationCaption').textContent=loc.desc+' 当前水域 '+poolFor(loc.id).length+' 种生物。';
+ $('locationControls').classList.toggle('crabpot',loc.id==='crabpot');
+ $('castRod').textContent=loc.id==='crabpot'?'收取蟹笼':'开始钓鱼';
+ $('catchCard').classList.add('hidden');
+ sceneSvg.innerHTML=sceneOriginal.replace(/#[0-9a-f]{6}/gi,color=>{const idx=sceneBase.indexOf(color.toLowerCase());return idx<0?color:loc.palette[idx];});
+ if(landmarks[loc.id])sceneSvg.insertAdjacentHTML('beforeend',landmarks[loc.id]);
+ sceneSvg.setAttribute('aria-label','像素风'+loc.name+'钓鱼场景');
+ renderRod();
 }
-$('count').onclick=()=>setRiverOpen(true);
-$('riverBack').onclick=$('riverBackTop').onclick=()=>setRiverOpen(false);
+function showFishingScreen(screen){
+ closeModal();
+ const mapping={map:'fishingMap',location:'river'};
+ for(const [kind,id] of Object.entries(mapping)){
+   const visible=kind===screen;
+   $(id).classList.toggle('hidden',!visible);
+   $(id).setAttribute('aria-hidden',String(!visible));
+   $(id).inert=!visible;
+ }
+ for(const node of [$('count').closest('header'),$('tank'),$('feed').closest('section')])node.inert=screen!=='tank';
+ if(screen!=='tank'){tickState();save();}
+ if(screen==='map'){
+   const spot=$('mapGroups').querySelector('[data-location="'+selectedLocation.id+'"]');
+   (spot||$('mapBack')).focus({preventScroll:true});
+ }else if(screen==='location'){$('castRod').focus({preventScroll:true});}
+ else $('count').focus({preventScroll:true});
+}
+function buildFishingMap(){
+ const groups=[['natural','日常水域'],['adventure','探索水域'],['special','特殊水域']];
+ const root=$('mapGroups');
+ root.replaceChildren();
+ const allIds=new Set(fishingLocations.flatMap(loc=>poolFor(loc.id).map(sp=>sp.id)));
+ $('mapSummary').textContent='共 '+fishingLocations.length+' 个地点 · '+allIds.size+' 种生物可获得。选择任意地点开始探索。';
+ for(const [key,label] of groups){
+   const group=document.createElement('div');group.className='map-group';
+   const h=document.createElement('h2');h.textContent=label;group.appendChild(h);
+   const grid=document.createElement('div');grid.className='map-grid';
+   for(const loc of fishingLocations.filter(l=>l.group===key)){
+     const button=document.createElement('button');button.type='button';button.className='map-spot';button.dataset.location=loc.id;
+     button.style.borderColor=loc.palette[3];button.style.background=loc.palette[5];
+     const icon=document.createElement('span');icon.className='spot-icon';icon.textContent=loc.icon;icon.setAttribute('aria-hidden','true');
+     const name=document.createElement('span');name.className='spot-name';name.textContent=loc.name;
+     const count=document.createElement('small');count.textContent=poolFor(loc.id).length+' 种';
+     button.append(icon,name,count);button.onclick=()=>{selectedLocation=loc;renderLocation();showFishingScreen('location');};
+     grid.appendChild(button);
+   }
+   group.appendChild(grid);root.appendChild(group);
+ }
+}
+buildFishingMap();
+$('fishingMap').inert=true;$('river').inert=true;
+$('count').onclick=()=>showFishingScreen('map');
+$('mapBack').onclick=()=>showFishingScreen('tank');
+$('riverBack').onclick=$('riverBackTop').onclick=()=>showFishingScreen('map');
 $('rodSelect').onchange=e=>setRod(e.target.value);
 $('changeRod').onclick=()=>setRod(rods[(rods.indexOf(selectedRod)+1)%rods.length].id);
 $('castRod').onclick=()=>{
  tickState();
- const sp=pickRiverSpecies(selectedRod),fish=createFish(undefined,Date.now(),sp);
+ const sp=pickLocationSpecies(selectedLocation.id,selectedRod);
+ if(!sp)return;
+ const fish=createFish(undefined,Date.now(),sp);
  const kept=usedSpace()+fish.size<=CAPACITY;
  if(kept){state.fish.push(fish);displayFish.push(newDisplayFish(fish));}
  save();
- $('catchTitle').textContent='钓到了 '+sp.name+'！';
+ $('catchTitle').textContent=(selectedLocation.id==='crabpot'?'收到了 ':'钓到了 ')+sp.name+'！';
  $('catchSpecies').textContent=sp.name;
  $('catchRarity').textContent=sp.rarity+' / 100';
  $('catchGender').textContent=fish.gender;
