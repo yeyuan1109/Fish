@@ -275,7 +275,7 @@ canvas{touch-action:none}
 /* V1.12.0: cast, bite and reel. */
 #river .river-art{position:relative;min-height:120px}
 #river .river-controls.busy .rod-label,#river .river-controls.busy #rodSelect,#river .river-controls.busy #rodHint,#river .river-controls.busy #changeRod,#river .river-controls.busy #riverBack{display:none}
-#river .river-controls.busy .actions{grid-template-columns:1fr}
+#river .river-controls.busy .actions{display:none}
 #castRod.bite{background:#ffdf78;color:#303b37;border-color:#fff2bf;box-shadow:0 4px 0 #ad7740}
 #reelPanel{position:absolute;z-index:3;inset:8px;max-width:290px;margin:0 auto;display:flex;flex-direction:column;gap:6px;align-items:center;padding:10px;background:#203b49f5;color:#edf7ef;border:3px solid #a0c1c5;box-shadow:4px 4px 0 #10222d;user-select:none;-webkit-user-select:none;min-height:0}
 #reelPanel h2{margin:0;color:#fff6c8;font-size:17px;line-height:1.2}
@@ -293,9 +293,9 @@ canvas{touch-action:none}
 #reelGaugeFill.aligned{background:#a1d97b;box-shadow:inset -3px 0 0 #568c50}
 #reelPercent{font-size:11px;min-width:35px;text-align:center}
 /* V1.12.1: one fixed action button throughout the fishing sequence. */
-#castRod{width:100%;height:50px;min-height:50px;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#castRod{display:block;width:100%;height:78px;min-height:78px;font-size:24px;font-weight:700;border-width:3px;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 #castRod:active{transform:none}
-#castRod.reeling{background:#416f50;border:3px solid #b5dc91;color:#fff6d2;box-shadow:0 3px 0 #203c32}
+#castRod.reeling{background:#416f50;border:3px solid #b5dc91;color:#fff6d2;box-shadow:0 4px 0 #203c32}
 #castRod.reeling.held{background:#6e9e58;box-shadow:inset 0 2px 0 #35543b}
 #river .river-controls.busy{overflow:hidden}
 #river .river-controls.busy #catchFeedback{min-height:42px;display:flex;align-items:center}
@@ -303,7 +303,7 @@ canvas{touch-action:none}
 #reelStatus{font-size:11px;color:#fff6c8;min-height:13px;line-height:1.2}
 #fishingFloat.biting{animation:fishingBite .22s steps(2,end) infinite}
 @keyframes fishingBite{0%,100%{opacity:1}50%{opacity:.35}}
-@media(max-height:480px){#reelPanel{inset:3px;padding:5px;gap:3px}#reelPanel h2{font-size:13px}#reelPanel .reel-help{font-size:10px}#castRod{height:50px;min-height:50px}#reelStatus{display:none}#river .location-caption{display:none}}
+@media(max-height:480px){#reelPanel{inset:3px;padding:5px;gap:3px}#reelPanel h2{font-size:13px}#reelPanel .reel-help{font-size:10px}#reelStatus{display:none}#river .location-caption{display:none}}
 
 
 /* V1.13.0: tackle shop, wallet and equipment. */
@@ -348,6 +348,12 @@ canvas{touch-action:none}
 #escapeSpecies{font-size:21px;color:#fff6c8;display:block;margin:8px 0}
 #escapeReason{font-size:13px;color:#d4e4d7;line-height:1.6;margin:12px 0 0}
 .escape-card small{color:#b5d3d0;font-size:11px}
+/* V1.13.4: large, isolated fishing button anchored below the scrolling controls. */
+#river .river-controls{flex:0 1 auto;min-height:0;padding-bottom:0}
+#river .fishing-action-zone{flex:none;padding:20px 14px 24px;background:#102833}
+#river .river-controls.busy{flex:none;padding-top:8px;padding-bottom:0;border-top-width:0}
+#river .river-controls.busy #catchFeedback{margin-bottom:0}
+@media(max-height:480px){#river .river-art{min-height:100px}#river .river-controls.busy #catchFeedback{min-height:30px;padding:4px 8px}}
 </style>
 </head>
 <body>
@@ -516,8 +522,10 @@ canvas{touch-action:none}
     <div class="actions">
       <button id="changeRod" type="button">换鱼竿</button>
       <button id="riverBack" type="button">返回地图</button>
-      <button class="primary" id="castRod" type="button">开始钓鱼</button>
     </div>
+  </div>
+  <div class="fishing-action-zone">
+    <button class="primary" id="castRod" type="button">开始钓鱼</button>
   </div>
 </div>
 <div id="shopPage" class="hidden" aria-hidden="true" inert>
