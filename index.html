@@ -267,6 +267,10 @@ canvas{touch-action:none}
 @media(max-width:350px){#fishingMap header h1{font-size:17px}#fishingMap .region-tabs button{font-size:11px}#fishingMap .pixel-current{padding:6px 8px}#fishingMap .pixel-map-status>div{padding:4px}#mapListToggle{padding:6px 4px}#pixelMapMarkers .world-pin .pin-label{font-size:10px}}
 @media(max-height:530px){#fishingMap .region-tabs button{padding:4px 2px}#fishingMap .region-tabs button small{display:none}.region-caption{display:none}#fishingMap .pixel-current small{font-size:10px}#pixelMapMarkers .world-pin .pin-label{font-size:10px}}
 
+/* V1.11.1: place names only, keep large touch targets. */
+#pixelMapMarkers .world-pin .pin-label{padding:5px 7px;font-size:12px;border-width:2px}
+#pixelMapMarkers .world-pin.selected .pin-label{outline:2px solid #fff4c4;outline-offset:1px}
+@media(max-width:350px){#pixelMapMarkers .world-pin .pin-label{font-size:11px;padding:4px 5px}}
 </style>
 </head>
 <body>
@@ -1051,12 +1055,11 @@ function buildFishingMap(){
    }
    markers.replaceChildren();
    for(const id of region.ids){
-     const loc=findLoc(id),[x,y]=regionCoordinates[id],index=fishingLocations.indexOf(loc);
+     const loc=findLoc(id),[x,y]=regionCoordinates[id];
      const pin=document.createElement('button');pin.type='button';pin.className='world-pin';
      pin.style.left=(x/180*100)+'%';pin.style.top=(y/280*100)+'%';
-     const dot=document.createElement('span');dot.className='pin-dot';dot.textContent=String(index+1);
      const label=document.createElement('span');label.className='pin-label';label.textContent=loc.name;
-     pin.append(dot,label);pin.dataset.location=id;pin.setAttribute('aria-label',loc.name+'，选择水域');
+     pin.append(label);pin.dataset.location=id;pin.setAttribute('aria-label',loc.name+'，选择水域');
      pin.onclick=()=>select(loc);markers.appendChild(pin);
    }
    syncSelection();
@@ -1090,8 +1093,7 @@ function buildFishingMap(){
      const art=document.createElement('canvas');art.width=48;art.height=48;icon.appendChild(art);
      const details=document.createElement('span');details.className='spot-details';
      const name=document.createElement('span');name.className='spot-name';
-     const index=document.createElement('span');index.className='spot-index';index.textContent=String(fishingLocations.indexOf(loc)+1).padStart(2,'0')+' ';
-     name.append(index,document.createTextNode(loc.name));
+     name.textContent=loc.name;
      const type=document.createElement('small');type.textContent=coordinates[3];
      const pool=poolFor(id),collected=pool.filter(sp=>discoveredSpecies.has(sp.id)).length;
      const progress=document.createElement('small');progress.className='spot-progress';progress.textContent='图鉴 '+collected+' / '+pool.length;
