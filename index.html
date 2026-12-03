@@ -164,7 +164,12 @@ canvas{touch-action:none}
 #catchReview #catchStatus{margin:12px 0 2px;line-height:1.6}
 .catch-footer{flex:none;padding:12px 14px 14px;background:#183948;border-top:3px solid #294c59}
 .catch-footer p{font-size:13px;color:#dcebe2;margin:0 0 10px}
-.catch-actions{display:grid;grid-template-columns:1fr 1.4fr;gap:9px}
+.catch-actions{display:grid;grid-template-columns:1fr 1fr 1.4fr;gap:7px}
+#catchSell{background:#a68a51;border-color:#e7c983;color:#fff8dc}
+.catch-adult small{display:block;color:#c6ded8;font-size:12px;margin:7px 0 11px;line-height:1.4}
+.catch-range{height:8px;background:#6a8c89;border:1px solid #a5c4b6;position:relative;margin:0 7px}
+.catch-range i{display:block;position:absolute;top:-5px;width:4px;height:16px;background:#fff6c8;border:1px solid #1c3741;transform:translateX(-50%)}
+.catch-range-labels{display:flex;justify-content:space-between;color:#b5d3d0;font-size:10px;margin-top:6px}
 .catch-actions button{min-height:49px;font-size:15px}
 .catch-actions button:disabled{opacity:.48;cursor:not-allowed;transform:none}
 .catch-footer small{display:block;text-align:center;color:#b5d3d0;font-size:11px;margin-top:10px}
@@ -327,17 +332,16 @@ canvas{touch-action:none}
     <div class="field"><label>性别</label><strong id="catchGender"></strong></div>
     <div class="field"><label>性格</label><strong id="catchPersonality"></strong></div>
     <div class="field"><label>当前体长</label><strong id="catchSize"></strong></div>
-    <div class="field"><label>预计成年体长</label><strong id="catchAdultSize"></strong></div>
     <div class="field"><label>剩余寿命</label><strong id="catchLife"></strong></div>
-    <div class="field"><label>占用容量</label><strong id="catchSpace"></strong></div>
+    <div class="field life-field catch-adult"><label>预计成年体长</label><strong id="catchAdultSize"></strong><small id="catchSpeciesRange"></small><div class="catch-range" id="catchRange" role="img" aria-label="预计成年体长在物种范围中的位置"><i id="catchRangeMarker"></i></div><div class="catch-range-labels"><span>最小</span><span>最大</span></div></div>
    </div>
    <p id="catchStatus" role="status" aria-live="polite"></p>
   </div>
  </div>
  <div class="catch-footer">
-  <p id="catchCapacity"></p>
   <div class="catch-actions">
    <button id="catchRelease" type="button">放生</button>
+   <button id="catchSell" type="button">卖钱</button>
    <button class="primary" id="catchKeep" type="button">放入鱼缸</button>
   </div>
   <small>选择后返回当前钓鱼地点。</small>
@@ -504,7 +508,7 @@ const colorsByName={};
 palette.forEach((c,i)=>colorsByName[c]='色号'+(i+1));
 let saved;try{saved=JSON.parse(localStorage.getItem(key))}catch(e){}
 const now=Date.now();
-let state={born:now,last:now,feeds:0,night:false,fish:[],pendingCatch:null,...(saved&&typeof saved==='object'?saved:{})};
+let state={born:now,last:now,feeds:0,night:false,fish:[],pendingCatch:null,soldCount:0,...(saved&&typeof saved==='object'?saved:{})};
 let selectedId=null,noticeTimer;
 function rand(a,b){return a+Math.random()*(b-a)}
 function randInt(a,b){return Math.floor(rand(a,b+1))}
@@ -549,6 +553,7 @@ function migrateFish(raw,index){const t=Date.now();
 }
 if(!Array.isArray(state.fish)||!state.fish.length){state.fish=Array.from({length:5},(_,i)=>createFish(undefined,now));}
 state.fish=state.fish.map(migrateFish);
+state.soldCount=Number.isSafeInteger(state.soldCount)&&state.soldCount>=0?state.soldCount:0;
 // A pending catch is separate from aquarium population and does not use capacity.
 const restoredCatch=state.pendingCatch;
 if(restoredCatch&&restoredCatch.fish&&species.some(sp=>sp.id===restoredCatch.fish.species)&&fishingLocations.some(loc=>loc.id===restoredCatch.location)&&!state.fish.some(f=>f.id===restoredCatch.fish.id)){
@@ -968,9 +973,8 @@ $('changeRod').onclick=()=>setRod(rods[(rods.indexOf(selectedRod)+1)%rods.length
 function syncCatchCapacity(){
  const pending=state.pendingCatch;if(!pending)return;
  const used=usedSpace(),needed=pending.fish.size,canKeep=used+needed<=CAPACITY;
- $('catchCapacity').textContent='鱼缸容量：'+used+' / '+CAPACITY+' · 本次需要 '+needed;
  $('catchKeep').disabled=!canKeep;
- $('catchStatus').textContent=canKeep?'尚未加入鱼缸。请选择保留或放生。':'鱼缸容量不足，暂时无法放入鱼缸。你仍可以放生。';
+ $('catchStatus').textContent=canKeep?'尚未加入鱼缸。请选择处理方式。':'鱼缸已满，可以选择卖钱或放生。';
  $('catchLife').textContent=remainingDays(pending.fish)+' 天';
 }
 function renderCatchReview(){
@@ -984,12 +988,16 @@ function renderCatchReview(){
  $('catchPersonality').textContent=fish.personality;
  $('catchSize').textContent=lengthLabel(fish);
  $('catchAdultSize').textContent=fish.adultLength.toFixed(2)+' 米';
- $('catchSpace').textContent=String(fish.size);
+ const min=sp.min,max=sp.max,position=max>min?Math.max(0,Math.min(1,(fish.adultLength-min)/(max-min))):.5;
+ $('catchSpeciesRange').textContent='该物种成年体长：'+min.toFixed(2)+'–'+max.toFixed(2)+' 米';
+ $('catchRangeMarker').style.left=(position*100).toFixed(2)+'%';
+ $('catchRange').setAttribute('aria-label','预计成年体长 '+fish.adultLength.toFixed(2)+' 米，物种范围 '+min.toFixed(2)+' 至 '+max.toFixed(2)+' 米');
  renderSpritePreview('catchArtPreview',sp.id);
  syncCatchCapacity();
 }
-function decideCatch(keep){
- const pending=state.pendingCatch;if(!pending)return false;
+function decideCatch(action){
+ const pending=state.pendingCatch;if(!pending||!['keep','release','sell'].includes(action))return false;
+ const keep=action==='keep';
  tickState();
  const fish=pending.fish;
  if(keep&&usedSpace()+fish.size>CAPACITY){syncCatchCapacity();save();return false;}
@@ -998,16 +1006,20 @@ function decideCatch(keep){
    fish.nextGrowth=Date.now()+GROWTH_INTERVAL;
    fish.hungerTick=Date.now();
    state.fish.push(fish);displayFish.push(newDisplayFish(fish));
+ }else if(action==='sell'){
+   // Record the sale only; no price, currency balance or retroactive payout until the economy is defined.
+   state.soldCount=Math.min(Number.MAX_SAFE_INTEGER,state.soldCount+1);
  }
  state.pendingCatch=null;
  save();
  showFishingScreen('location');
- $('catchFeedback').textContent=keep?'已放入鱼缸：'+speciesOf(fish).name+'（昵称：'+fish.name+'）':'已放生：'+speciesOf(fish).name;
+ $('catchFeedback').textContent=keep?'已放入鱼缸：'+speciesOf(fish).name+'（昵称：'+fish.name+'）':action==='sell'?'已出售：'+speciesOf(fish).name+'（暂未结算金币）':'已放生：'+speciesOf(fish).name;
  $('catchFeedback').classList.remove('hidden');
  return true;
 }
-$('catchKeep').onclick=()=>decideCatch(true);
-$('catchRelease').onclick=()=>decideCatch(false);
+$('catchKeep').onclick=()=>decideCatch('keep');
+$('catchRelease').onclick=()=>decideCatch('release');
+$('catchSell').onclick=()=>decideCatch('sell');
 $('castRod').onclick=()=>{
  if(state.pendingCatch){renderCatchReview();showFishingScreen('catch');return;}
  tickState();
