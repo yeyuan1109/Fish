@@ -146,14 +146,14 @@ const species=[
 {id:'puffer',name:'河豚',min:.10,max:.48,c:'#ebc77a',accent:'#fff1ca',shape:'puffer'}
 ];
 const personalities=[
-{name:'活泼',speed:1.35,turn:.65},
-{name:'温顺',speed:.82,turn:1.30},
-{name:'胆小',speed:1.12,turn:.75},
-{name:'好奇',speed:1.10,turn:.85},
-{name:'悠闲',speed:.65,turn:1.55},
-{name:'勇敢',speed:1.20,turn:1.05},
-{name:'安静',speed:.75,turn:1.45},
-{name:'调皮',speed:1.40,turn:.60}
+{name:'活泼',speed:1.55,turn:.65},
+{name:'温顺',speed:.65,turn:1.30},
+{name:'胆小',speed:1.10,turn:.75},
+{name:'好奇',speed:1.00,turn:.85},
+{name:'悠闲',speed:.30,turn:1.55},
+{name:'勇敢',speed:1.25,turn:1.05},
+{name:'安静',speed:.45,turn:1.45},
+{name:'调皮',speed:1.80,turn:.60}
 ];
 const speciesOf=f=>species.find(x=>x.id===f.species)||species[0];
 const personalityOf=f=>personalities.find(x=>x.name===f.personality)||personalities[1];
@@ -236,7 +236,7 @@ function remainingDays(f){return Math.max(5,Math.ceil((f.expireAt-Date.now())/DA
 function hungerText(f){const ratio=fishRatio(f);if(ratio>=1)return '吃饱了';if(ratio>=.7)return '有点撑';if(ratio>=.35)return '还想再吃';return '很饿';}
 function mealStatus(f){const need=mealNeeded(f.size),eat=clamp(Math.floor(f.meal||0),0,need);return {need,eat,left:Math.max(0,need-eat),percent:Math.round(eat/need*100)}}
 let displayFish=[],food=[],bubbles=[],W=300,H=420,SCALE=2,logicalW=150,logicalH=210;
-function newDisplayFish(record){return {record,x:rand(20,130),y:rand(20,145),vx:Math.random()<.5?-1:1,vy:rand(-.15,.15),speed:rand(.35,.7)*personalityOf(record).speed,turn:rand(2,6)*personalityOf(record).turn,frame:Math.random()<.5?0:1,p:rand(0,9999)}}
+function newDisplayFish(record){return {record,x:rand(20,130),y:rand(20,145),vx:Math.random()<.5?-1:1,vy:rand(-.15,.15),speed:rand(9.5,10.5)*personalityOf(record).speed,turn:rand(2,6)*personalityOf(record).turn,frame:Math.random()<.5?0:1,p:rand(0,9999)}}
 function rebuildDisplayFish(){const byId=new Map(displayFish.map(f=>[f.record.id,f]));displayFish=state.fish.map(rec=>{const ex=byId.get(rec.id);if(ex){ex.record=rec;return ex;}return newDisplayFish(rec);});}
 function resize(){const r=canvas.getBoundingClientRect();W=Math.max(1,r.width);H=Math.max(1,r.height);logicalW=Math.max(120,Math.floor(W/(PIXEL*1.3)));logicalH=Math.max(160,Math.floor(H/(PIXEL*1.3)));SCALE=Math.max(2,Math.floor(Math.min(W/logicalW,H/logicalH)));canvas.width=logicalW*1;canvas.height=logicalH*1;ctx.setTransform(1,0,0,1,0,0);ctx.imageSmoothingEnabled=false;bubbles=Array.from({length:18},()=>({x:rand(2,logicalW-2),y:rand(0,logicalH),v:rand(.15,.4)}));}
 resize();window.addEventListener('resize',resize);if(window.ResizeObserver)new ResizeObserver(resize).observe($('tank'));rebuildDisplayFish();
@@ -298,10 +298,10 @@ function fishDimensions(f){
 }
 function drawFish(df,t){
   const f=df.record,sp=speciesOf(f),shape=sp.shape,dim=fishDimensions(f),dir=df.vx>=0?1:-1,baseX=px(df.x),baseY=px(df.y);
-  const w=dim.w,h=dim.h,tail=dim.tail,half=Math.floor(w/2),top=-Math.floor(h/2),wag=Math.sin(t*10+df.p)>0?1:0,accent=sp.accent,body=f.c||sp.c;
+  const w=dim.w,h=dim.h,tail=dim.tail,half=Math.floor(w/2),top=-Math.floor(h/2),wag=Math.sin(t*(2+personalityOf(f).speed*4)+df.p)>0?1:0,accent=sp.accent,body=f.c||sp.c;
   ctx.save();ctx.translate(baseX,baseY);if(dir<0)ctx.scale(-1,1);
   if(shape==='eel'){
-    for(let i=0;i<w;i++){const y=Math.round(Math.sin(t*5+i*.5+df.p)*1.5);pixelRect(-half+i,y-1,1,h,body);pixelRect(-half+i,y+h-2,1,1,accent)}
+    for(let i=0;i<w;i++){const y=Math.round(Math.sin(t*(1.5+personalityOf(f).speed*2.5)+i*.5+df.p)*1.5);pixelRect(-half+i,y-1,1,h,body);pixelRect(-half+i,y+h-2,1,1,accent)}
   }else{
     pixelRect(-half,top+1,w,h-2,body);
     pixelRect(-half+2,top,w-4,1,body);
@@ -341,17 +341,17 @@ function feedFish(f){const need=mealNeeded(f.size);if((f.meal||0)>=need)return f
 let prev=performance.now();
 function loop(ms){
   const dt=Math.min(.05,Math.max(0,(ms-prev)/1000));prev=ms;const t=ms/1000;tickState();
-  for(const p of food){p.y=Math.min(Math.floor(logicalH*.82),p.y+.35);p.age+=dt;}
-  food=food.filter(p=>p.age<20);
+  for(const p of food){p.y=Math.min(Math.floor(logicalH*.82),p.y+9*dt);p.age+=dt;}
+  food=food.filter(p=>p.age<35);
   for(const df of displayFish){
     const f=df.record;
     let target=null,best=1e9;
     for(const p of food){const d=Math.hypot(p.x-df.x,p.y-df.y);if(d<best&&mealStatus(f).left>0){best=d;target=p;}}
-    if(target){const dx=target.x-df.x,dy=target.y-df.y,len=Math.max(.001,Math.hypot(dx,dy));df.vx=Math.sign(dx)||df.vx;df.x+=dx/len*df.speed*2.3;df.y+=dy/len*df.speed*2.1;if(best<3+f.size){food.splice(food.indexOf(target),1);if(feedFish(f)){save();if(selectedId===f.id)renderModal();}}}
-    else{df.turn-=dt;if(df.turn<=0){df.turn=rand(2,6)*personalityOf(f).turn;df.vx=Math.random()<.5?-1:1;df.vy=rand(-.16,.16);}df.x+=df.vx*df.speed;df.y+=Math.sin(t*2+df.p)*.18+df.vy;}
+    if(target){const dx=target.x-df.x,dy=target.y-df.y,len=Math.max(.001,Math.hypot(dx,dy));df.vx=Math.sign(dx)||df.vx;const chaseSpeed=Math.max(11,df.speed*1.55),step=Math.min(len,chaseSpeed*dt);df.x+=dx/len*step;df.y+=dy/len*step;if(best<3+f.size){food.splice(food.indexOf(target),1);if(feedFish(f)){save();if(selectedId===f.id)renderModal();}}}
+    else{df.turn-=dt;if(df.turn<=0){df.turn=rand(2,6)*personalityOf(f).turn;df.vx=Math.random()<.5?-1:1;df.vy=rand(-.16,.16);}df.x+=df.vx*df.speed*dt;df.y+=(Math.sin(t*1.5+df.p)*.22+df.vy)*df.speed*dt;}
     const d=fishDimensions(f),margin=Math.ceil(d.w/2)+d.tail+3;if(df.x<margin){df.x=margin;df.vx=1;}if(df.x>logicalW-margin){df.x=logicalW-margin;df.vx=-1;}if(df.y<10){df.y=10;}if(df.y>logicalH-28){df.y=logicalH-28;}
   }
-  for(const b of bubbles){b.y-=b.v;if(b.y<-3){b.y=logicalH-14;b.x=rand(2,logicalW-2);}}
+  for(const b of bubbles){b.y-=b.v*60*dt;if(b.y<-3){b.y=logicalH-14;b.x=rand(2,logicalW-2);}}
   drawBackground(t);for(const b of bubbles)drawBubble(b);for(const p of food)drawFood(p);for(const df of displayFish)drawFish(df,t);
   requestAnimationFrame(loop);
 }
