@@ -327,6 +327,10 @@ canvas{touch-action:none}
 #reelTackle{font-size:11px;color:#f6d685;min-height:13px}
 @media(max-width:350px){.home-nav .tag{padding:7px 4px;font-size:10px}main>header{padding-left:8px;padding-right:8px}}
 
+/* V1.13.1: keep catch actions away from the bottom fishing control. */
+#catchReview .catch-footer{border-top:0;border-bottom:3px solid #294c59;padding:10px 14px 12px}
+#catchReview .catch-footer small{min-height:14px}
+#catchReview .catch-actions button{touch-action:manipulation}
 </style>
 </head>
 <body>
@@ -509,6 +513,14 @@ canvas{touch-action:none}
 </div>
 <div id="catchReview" class="hidden" aria-hidden="true" inert>
  <header><div><h1 id="catchReviewHeading" tabindex="-1">鱼获确认</h1><small id="catchLocation"></small></div><span class="tag">待处理</span></header>
+ <div class="catch-footer">
+  <div class="catch-actions">
+   <button id="catchRelease" type="button">放生</button>
+   <button id="catchSell" type="button">卖钱</button>
+   <button class="primary" id="catchKeep" type="button">放入鱼缸</button>
+  </div>
+  <small id="catchActionHint" role="status">选择后返回当前钓鱼地点。</small>
+ </div>
  <div class="catch-scroll">
   <div id="catchCard">
    <h2 id="catchTitle"></h2>
@@ -525,14 +537,6 @@ canvas{touch-action:none}
    </div>
    <p id="catchStatus" role="status" aria-live="polite"></p>
   </div>
- </div>
- <div class="catch-footer">
-  <div class="catch-actions">
-   <button id="catchRelease" type="button">放生</button>
-   <button id="catchSell" type="button">卖钱</button>
-   <button class="primary" id="catchKeep" type="button">放入鱼缸</button>
-  </div>
-  <small>选择后返回当前钓鱼地点。</small>
  </div>
 </div>
 </main>
@@ -697,7 +701,8 @@ palette.forEach((c,i)=>colorsByName[c]='色号'+(i+1));
 let saved;try{saved=JSON.parse(localStorage.getItem(key))}catch(e){}
 const now=Date.now();
 let state={born:now,last:now,feeds:0,night:false,fish:[],pendingCatch:null,soldCount:0,...(saved&&typeof saved==='object'?saved:{})};
-const tackleItems=[{"id":"stabilizer","name":"稳定器","price":300,"uses":10,"bar":1.2,"loss":1,"gain":1,"desc":"绿色捕获条长度增加 20%。","color":"#8bc8a1"},{"id":"trap_bobber","name":"防脱浮漂","price":260,"uses":10,"bar":1,"loss":0.75,"gain":1,"desc":"鱼离开绿条时，捕获进度下降速度降低 25%。","color":"#e7a76f"},{"id":"quick_reel","name":"快速收线轮","price":340,"uses":10,"bar":1,"loss":1,"gain":1.2,"desc":"鱼在绿条内时，捕获进度增长速度增加 20%。","color":"#9ec4e2"}];
+// Temporary free testing prices; restore the normal values in this table when testing ends.
+const tackleItems=[{"id":"stabilizer","name":"稳定器","price":0,"uses":10,"bar":1.2,"loss":1,"gain":1,"desc":"绿色捕获条长度增加 20%。","color":"#8bc8a1"},{"id":"trap_bobber","name":"防脱浮漂","price":0,"uses":10,"bar":1,"loss":0.75,"gain":1,"desc":"鱼离开绿条时，捕获进度下降速度降低 25%。","color":"#e7a76f"},{"id":"quick_reel","name":"快速收线轮","price":0,"uses":10,"bar":1,"loss":1,"gain":1.2,"desc":"鱼在绿条内时，捕获进度增长速度增加 20%。","color":"#9ec4e2"}];
 function saleValue(sp){return Math.round((18+sp.rarity*.85)*(sp.habitats.includes('legendary')||sp.habitats.includes('legendary2')?2.8:1));}
 function normalizeWallet(st,items){
  st.coins=Number.isSafeInteger(st.coins)&&st.coins>=0?st.coins:100;
@@ -721,6 +726,7 @@ normalizeWallet(state,tackleItems);
 function catchPrice(fish){return saleValue(speciesOf(fish));}
 function coinLabel(n){return n.toLocaleString('en-US')+' G';}
 let selectedId=null,noticeTimer;
+let catchUnlockAt=0,catchUnlockTimer=null,catchPress=null;
 function rand(a,b){return a+Math.random()*(b-a)}
 function randInt(a,b){return Math.floor(rand(a,b+1))}
 function clamp(v,a,b){return Math.max(a,Math.min(b,v))}
@@ -1130,6 +1136,7 @@ function renderLocation(){
 function showFishingScreen(screen){
  closeModal();
  if(state.pendingCatch&&screen!=='catch')screen='catch';
+ if(screen==='catch'&&$('catchReview').classList.contains('hidden'))armCatchReview();
  if(screen!=='location')resetFishing();
  const mapping={map:'fishingMap',location:'river',catalog:'encyclopedia',catch:'catchReview',shop:'shopPage'};
  for(const [kind,id] of Object.entries(mapping)){
@@ -1344,6 +1351,15 @@ $('riverBackTop').onclick=()=>{if(fishingSession)failFishing('已收竿，可以
 $('rodSelect').onchange=e=>setRod(e.target.value);
 $('changeRod').onclick=()=>setRod(rods[(rods.indexOf(selectedRod)+1)%rods.length].id);
 // V1.9.1 catch decision lifecycle.
+function armCatchReview(){
+ clearTimeout(catchUnlockTimer);catchPress=null;
+ catchUnlockAt=performance.now()+700;
+ syncCatchCapacity();
+ catchUnlockTimer=setTimeout(()=>{
+  catchUnlockTimer=null;
+  if(state.pendingCatch)syncCatchCapacity();
+ },710);
+}
 function syncCatchCapacity(){
  const pending=state.pendingCatch;if(!pending)return;
  const used=usedSpace(),needed=pending.fish.size,canKeep=used+needed<=CAPACITY;
@@ -1351,7 +1367,10 @@ function syncCatchCapacity(){
  const ownedLabel=owned===0?'尚未拥有该品种':'已有该品种 · '+owned+' 只';
  if($('catchOwnedCount').textContent!==ownedLabel)$('catchOwnedCount').textContent=ownedLabel;
  $('catchOwnership').classList.toggle('not-owned',owned===0);
- $('catchKeep').disabled=!canKeep;
+ const locked=performance.now()<catchUnlockAt;
+ $('catchKeep').disabled=locked||!canKeep;
+ $('catchRelease').disabled=locked;$('catchSell').disabled=locked;
+ $('catchActionHint').textContent=locked?'鱼获已捕获，请松手后重新点击。':'选择后返回当前钓鱼地点。';
  $('catchSell').textContent='出售 '+coinLabel(catchPrice(pending.fish));
  $('catchStatus').textContent=canKeep?'尚未加入鱼缸。请选择处理方式。':'鱼缸已满，可以选择卖钱或放生。';
  $('catchLife').textContent=remainingDays(pending.fish)+' 天';
@@ -1375,7 +1394,7 @@ function renderCatchReview(){
  syncCatchCapacity();
 }
 function decideCatch(action){
- const pending=state.pendingCatch;if(!pending||!['keep','release','sell'].includes(action))return false;
+ const pending=state.pendingCatch;if(!pending||performance.now()<catchUnlockAt||!['keep','release','sell'].includes(action))return false;
  const keep=action==='keep';
  tickState();
  const fish=pending.fish,sale=catchPrice(fish);
@@ -1389,16 +1408,34 @@ function decideCatch(action){
    state.soldCount=Math.min(Number.MAX_SAFE_INTEGER,state.soldCount+1);
    state.coins=Math.min(Number.MAX_SAFE_INTEGER,state.coins+sale);
  }
- state.pendingCatch=null;
+ state.pendingCatch=null;catchPress=null;clearTimeout(catchUnlockTimer);catchUnlockTimer=null;catchUnlockAt=0;
  save();
  showFishingScreen('location');
  $('catchFeedback').textContent=keep?'已放入鱼缸：'+speciesOf(fish).name+'（昵称：'+fish.name+'）':action==='sell'?'已出售：'+speciesOf(fish).name+'，获得 '+coinLabel(sale):'已放生：'+speciesOf(fish).name;
  $('catchFeedback').classList.remove('hidden');
  return true;
 }
-$('catchKeep').onclick=()=>decideCatch('keep');
-$('catchRelease').onclick=()=>decideCatch('release');
-$('catchSell').onclick=()=>decideCatch('sell');
+// Ignore a touch that began on the reel screen and ended on a catch action.
+for(const [id,action] of [['catchKeep','keep'],['catchRelease','release'],['catchSell','sell']]){
+ const button=$(id);
+ button.addEventListener('pointerdown',e=>{
+  catchPress=null;
+  if(e.button!==0||button.disabled||performance.now()<catchUnlockAt||!state.pendingCatch)return;
+  catchPress={id,pointer:e.pointerId,fish:state.pendingCatch.fish.id,released:false};
+ });
+ button.addEventListener('pointerup',e=>{
+  if(catchPress?.id===id&&catchPress.pointer===e.pointerId)catchPress.released=true;
+ });
+ button.addEventListener('pointercancel',()=>{catchPress=null;});
+ button.onclick=e=>{
+  const fresh=catchPress?.id===id&&catchPress.released&&catchPress.fish===state.pendingCatch?.fish.id;
+  catchPress=null;
+  if(button.disabled||performance.now()<catchUnlockAt)return;
+  // Keyboard / assistive activation has no pointer click count.
+  if(!fresh&&e.detail!==0)return;
+  decideCatch(action);
+ };
+}
 
 // V1.12.2: independent fishing difficulty (8–130) and movement patterns.
 const fishingProfiles=Object.freeze({
