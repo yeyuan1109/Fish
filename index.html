@@ -325,14 +325,14 @@ canvas{touch-action:none}
         </svg>
         <div id="pixelMapMarkers" aria-label="地图地点"></div>
       </div>
-      <p class="map-hint">点击地图编号或下方地点卡，直接进入水域</p>
+      <p class="map-hint">点击地图编号或下方地点卡选择水域，再点击开始钓鱼</p>
     </div>
     <div class="pixel-map-status">
       <div><small>鱼缸容量</small><strong id="pixelCapacity"></strong></div>
       <div><small>已收集图鉴</small><strong id="pixelDex"></strong></div>
     </div>
     <div class="pixel-current">
-      <div><strong id="pixelCurrentName"></strong><small id="pixelCurrentDesc"></small></div>
+      <div aria-live="polite"><strong id="pixelCurrentName"></strong><small id="pixelCurrentDesc"></small></div>
       <button id="pixelStart" type="button">开始钓鱼</button>
     </div>
     <p class="map-intro" id="mapSummary">选择一个地点开始钓鱼。</p>
@@ -971,6 +971,17 @@ function buildFishingMap(){
  const coordinates={river:[86,104,'river','淡水河流'],lake:[146,45,'mountain','高山湖泊'],pond:[126,151,'pond','浅水池塘'],ocean:[245,135,'sea','海洋水域'],woods:[49,54,'forest','森林水域'],mine:[179,65,'cave','地下暗河'],desert:[210,112,'desert','沙漠绿洲'],swamp:[44,126,'swamp','湿地水域'],sewer:[63,164,'sewer','地下水渠'],bug_lair:[204,83,'bug_lair','地下水域'],island:[286,54,'island','热带水域'],submarine:[282,106,'submarine','深海水域'],crabpot:[263,169,'crabpot','无需鱼竿']};
  const root=$('mapGroups'),markers=$('pixelMapMarkers');
  root.replaceChildren();markers.replaceChildren();
+ const select=loc=>{
+   selectedLocation=loc;
+   $('pixelCurrentName').textContent=loc.name;
+   $('pixelCurrentDesc').textContent=loc.desc;
+   $('pixelStart').textContent=loc.id==='crabpot'?'前往蟹笼':'开始钓鱼';
+   for(const item of [...markers.querySelectorAll('[data-location]'),...root.querySelectorAll('[data-location]')]){
+     const active=item.dataset.location===loc.id;
+     item.classList.toggle('selected',active);
+     item.setAttribute('aria-pressed',String(active));
+   }
+ };
  const enter=loc=>{selectedLocation=loc;renderLocation();showFishingScreen('location');};
  $('pixelCapacity').textContent=usedSpace()+' / '+CAPACITY;
  $('pixelDex').textContent=discoveredSpecies.size+' / '+species.length;
@@ -983,7 +994,7 @@ function buildFishingMap(){
    const [x,y]=coordinates[loc.id];
    const pin=document.createElement('button');pin.type='button';pin.className='world-pin'+(loc.id===selectedLocation.id?' selected':'');
    pin.style.left=(x/320*100)+'%';pin.style.top=(y/200*100)+'%';pin.textContent=String(index+1);
-   pin.setAttribute('aria-label',loc.name+'，进入水域');pin.title=loc.name;pin.onclick=()=>enter(loc);markers.appendChild(pin);
+   pin.dataset.location=loc.id;pin.setAttribute('aria-pressed',String(loc.id===selectedLocation.id));pin.setAttribute('aria-label',loc.name+'，选择水域');pin.title=loc.name;pin.onclick=()=>select(loc);markers.appendChild(pin);
  }
  for(const [key,label] of groups){
    const group=document.createElement('div');group.className='map-group';
@@ -1000,8 +1011,8 @@ function buildFishingMap(){
      const type=document.createElement('small');type.textContent=coordinates[loc.id][3];
      const pool=poolFor(loc.id),collected=pool.filter(sp=>discoveredSpecies.has(sp.id)).length;
      const progress=document.createElement('small');progress.className='spot-progress';progress.textContent='图鉴 '+collected+' / '+pool.length;
-     details.append(name,type,progress);button.append(icon,details);button.onclick=()=>enter(loc);
-     button.setAttribute('aria-label',loc.name+'，'+type.textContent+'，'+progress.textContent+'，进入水域');
+     details.append(name,type,progress);button.append(icon,details);button.onclick=()=>select(loc);button.setAttribute('aria-pressed',String(loc.id===selectedLocation.id));
+     button.setAttribute('aria-label',loc.name+'，'+type.textContent+'，'+progress.textContent+'，选择水域');
      grid.appendChild(button);drawIconToCanvas(art,coordinates[loc.id][2]);
    }
    group.appendChild(grid);root.appendChild(group);
