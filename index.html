@@ -179,6 +179,43 @@ canvas{touch-action:none}
 .catch-ownership strong{color:#fff6c8;font-size:14px;text-align:right;overflow-wrap:anywhere}
 .catch-ownership.not-owned{background:#254b42;border-color:#8ac58d}
 .catch-ownership.not-owned strong{color:#c6f0b4}
+
+/* V1.10: pixel world map, presentation only. */
+:root{--pixel-ink:#0b1020;--pixel-panel:#273759;--pixel-panel-alt:#30436d;--pixel-mint:#9ff0c5;--pixel-gold:#ffd56a}
+#fishingMap{background:#171d2f;color:#d7ecff}
+#fishingMap header{background:#202946;border-bottom:4px solid var(--pixel-ink);padding-top:14px;padding-bottom:12px}
+#fishingMap header small{color:#b7c8eb}
+#fishingMap .tag{border:3px solid var(--pixel-ink);background:#3c5282;color:#e9f3ff;box-shadow:3px 3px 0 #0b1020}
+#fishingMap .map-scroll{padding:12px 13px 20px}
+#fishingMap .map-banner{background:#202b47;border:4px solid var(--pixel-ink);box-shadow:4px 4px 0 #0b1020;overflow:visible;padding:7px}
+#pixelWorld{position:relative;aspect-ratio:320/200;background:#1a3f6d;border:3px solid var(--pixel-ink);overflow:hidden}
+#pixelWorld svg{display:block;width:100%;height:100%;max-height:none;position:absolute;inset:0;shape-rendering:crispEdges}
+#pixelMapMarkers{position:absolute;inset:0;pointer-events:none}
+#pixelMapMarkers .world-pin{position:absolute;transform:translate(-50%,-50%);min-width:24px;width:25px;height:25px;padding:0;display:grid;place-items:center;font-size:10px;line-height:1;background:#d7ebff;color:#16223e;border:2px solid #11182e;text-shadow:none;box-shadow:2px 2px 0 #11182e;pointer-events:auto}
+#pixelMapMarkers .world-pin.selected{background:var(--pixel-gold);outline:2px solid #fff7c1;outline-offset:1px}
+#pixelMapMarkers .world-pin:active{transform:translate(-50%,-50%)}
+.map-hint{margin:8px 0 1px;font-size:11px;color:#bdd1f0;text-align:center;line-height:1.5}
+#fishingMap .map-intro{color:#c1d5f1;margin:12px 0}
+.pixel-map-status{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0}
+.pixel-map-status>div,.pixel-current{border:3px solid var(--pixel-ink);background:var(--pixel-panel);box-shadow:3px 3px 0 #0b1020;padding:9px 10px;min-width:0}
+.pixel-map-status small,.pixel-current small{display:block;color:#bfd2f5;font-size:11px;line-height:1.5}
+.pixel-map-status strong{display:block;font-size:18px;color:#fff6c8;margin-top:3px}
+.pixel-current{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center}
+.pixel-current strong{display:block;color:#e6f1ff;font-size:16px;margin-bottom:4px}
+#pixelStart{background:var(--pixel-gold);border:3px solid var(--pixel-ink);color:#302400;text-shadow:none;box-shadow:3px 3px 0 #0b1020;padding:10px 8px;white-space:nowrap}
+#fishingMap .map-group h2{margin:18px 0 8px;color:#d7ecff}
+#fishingMap .map-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+#fishingMap .map-spot{position:relative;min-height:80px;display:grid;grid-template-columns:40px minmax(0,1fr);gap:7px;align-items:center;justify-content:initial;text-align:left;background:var(--pixel-panel);border:3px solid var(--pixel-ink);box-shadow:3px 3px 0 #0b1020;padding:7px;text-shadow:none;color:#e6f1ff}
+#fishingMap .map-spot.selected{background:#35538c;outline:2px solid #96c1ff;outline-offset:-5px}
+#fishingMap .spot-icon{width:40px;height:40px;display:grid;place-items:center;background:#1b2741;border:2px solid var(--pixel-ink)}
+#fishingMap .spot-icon canvas{width:32px;height:32px;image-rendering:pixelated;touch-action:pan-y}
+#fishingMap .spot-name{font-size:13px;display:block;line-height:1.35}
+#fishingMap .spot-details{min-width:0}
+#fishingMap .spot-details small{display:block;line-height:1.4;margin-top:3px;font-size:10px;color:#c3d6f8;overflow-wrap:anywhere}
+#fishingMap .spot-details .spot-progress{color:#b3e8c5}
+#fishingMap .spot-index{color:#a5b9e1;font-size:10px;margin-right:3px}
+@media(max-width:350px){#fishingMap .map-grid{grid-template-columns:1fr}#pixelMapMarkers .world-pin{width:21px;height:21px;min-width:21px}#fishingMap .map-scroll{padding-left:9px;padding-right:9px}}
+
 </style>
 </head>
 <body>
@@ -263,21 +300,40 @@ canvas{touch-action:none}
   <header><div><h1>钓鱼地图</h1><small id="mapCapacity">鱼缸容量</small></div><button type="button" id="mapBack" class="tag">返回鱼缸</button></header>
   <div class="map-scroll">
     <div class="map-banner">
-      <svg viewBox="0 0 240 88" role="img" aria-label="原创像素风世界地图，山脉、河流、森林、海洋和岛屿">
-        <path fill="#4d8997" d="M0 0h240v88H0z"/>
-        <path fill="#bfc08c" d="M0 0h168v12h22v18h-12v20h-20v14h-31v12H70V66H40V56H0z"/>
-        <path fill="#72986c" d="M0 0h164v10h20v17h-12v20h-20v13h-30v12H74V62H44V52H0z"/>
-        <path fill="#b7c49c" d="M5 12h16V4h19v8h12v8H5z M82 15h18V7h18v8h14v9H82z"/>
-        <path fill="#577477" d="M12 17h12V9h10v8h13v12H12z M90 18h11V10h14v9h10v11H90z"/>
-        <path fill="#5d9da5" d="M50 10h32v9H50z M60 19h10v15h17v11H75v12H62v9H50V52h13V37H50z M100 37h24v14h-24z"/>
-        <path fill="#b1ae79" d="M0 45h40v12h-9v10H0z M129 23h29v19h-29z"/>
-        <path fill="#477858" d="M16 31h9v-9h8v9h9v11H16z M94 49h8v-9h8v9h9v11H94z M137 10h8V3h8v7h7v10h-23z"/>
-        <path fill="#dbc99a" d="M24 48h10v6h15v-5h18v6h19v-8h20v-6h24v6h-20v7H90v8H74v-7H53v6H34z"/>
-        <path fill="#8fbc79" d="M194 54h30v7h8v13h-12v7h-26v-8h-9V61h9z"/>
-        <path fill="#d8bf86" d="M190 68h36v6h-10v5h-22v-5h-4z"/>
-        <path fill="#c7e5d6" d="M178 39h16v2h-16z M204 18h18v2h-18z M158 79h17v2h-17z"/>
-        <path fill="#f4df9d" d="M210 8h10v10h-10z"/>
-      </svg>
+      <div id="pixelWorld">
+        <svg viewBox="0 0 320 200" aria-hidden="true" shape-rendering="crispEdges">
+          <defs><pattern id="pixelOceanPattern" width="16" height="16" patternUnits="userSpaceOnUse"><rect width="16" height="16" fill="#1a3f6d"/><path d="M0 0h8v3H0z M8 8h8v3H8z" fill="#22517f"/></pattern></defs>
+          <rect width="320" height="200" fill="url(#pixelOceanPattern)"/>
+          <path d="M14 32H32V20H116V26H176V18H204V42H240V67H258V126H240V145H210V163H168V178H94V162H42V144H16Z" fill="#d9bd72"/>
+          <path d="M20 35H36V26H114V32H180V25H198V48H234V72H251V122H234V139H204V157H164V172H98V156H46V138H22Z" fill="#73b25f"/>
+          <path d="M32 36H104V80H78V112H32Z M113 42H196V98H140V70H113Z M99 119H160V156H104Z" fill="#83c76b"/>
+          <path d="M173 93H234V140H202V155H174Z" fill="#ceae67"/>
+          <path d="M60 87H72V100H105V113H92V126H62V140H50V119H70V108H60Z M121 37H155V55H121Z M130 55H140V79H109V100H97V79H130Z M112 136H140V149H112Z" fill="#6fcdf7"/>
+          <path d="M179 106H198V116H179Z M34 116H58V134H34Z" fill="#559cad"/>
+          <path d="M42 45h9V34h8v11h8v13H42z M65 40h8V29h9v11h8v13H65z M27 70h9V59h8v11h8v13H27z M53 68h8V57h9v11h9v13H53z" fill="#477b43"/>
+          <path d="M112 46h10V35h8V25h8v10h8v11h10v8h-44z M150 64h8V51h8V40h8v11h8v13h9v8h-41z" fill="#a6b4c7"/>
+          <path d="M130 25h8v10h8v4h-24v-4h8z M166 40h8v11h8v4h-24v-4h8z" fill="#fff7e5"/>
+          <path d="M80 65H90V90H129V109H156V138H182 M129 109H217V125H247 M129 109V66H169 M80 90H50V126" stroke="#8b6a43" stroke-width="4" fill="none"/>
+          <path d="M200 37h8v8h8v8h-24V45h8z M191 78h24v18h-24z M196 82h14v14h-14z" fill="#58637c"/>
+          <path d="M43 146h28v10H43z M73 146h9v19h-9z" fill="#617961"/>
+          <path d="M273 35h23v8h11v19h-9v9h-24V61h-9V44h8z" fill="#e6c56b"/>
+          <path d="M276 40h19v8h7v11h-7v7h-17v-7h-8V48h6z" fill="#90d578"/>
+          <path d="M286 43h4v15h-4z M279 42h18v5h-18z" fill="#477b43"/>
+          <path d="M265 100h27v8h-27z M272 93h12v7h-12z M289 104h8v4h-8z" fill="#ffd36c"/>
+          <path d="M250 151h22v4h-22z M257 155h10v12h-10z M260 167h4v8h-4z" fill="#c49b70"/>
+          <path d="M10 182h34v4H10z M280 183h22v3h-22z M282 78h19v3h-19z" fill="#6ba5c6"/>
+        </svg>
+        <div id="pixelMapMarkers" aria-label="地图地点"></div>
+      </div>
+      <p class="map-hint">点击地图编号或下方地点卡，直接进入水域</p>
+    </div>
+    <div class="pixel-map-status">
+      <div><small>鱼缸容量</small><strong id="pixelCapacity"></strong></div>
+      <div><small>已收集图鉴</small><strong id="pixelDex"></strong></div>
+    </div>
+    <div class="pixel-current">
+      <div><strong id="pixelCurrentName"></strong><small id="pixelCurrentDesc"></small></div>
+      <button id="pixelStart" type="button">开始钓鱼</button>
     </div>
     <p class="map-intro" id="mapSummary">选择一个地点开始钓鱼。</p>
     <div id="mapGroups"></div>
@@ -873,6 +929,7 @@ function showFishingScreen(screen){
  for(const node of [$('count').closest('header'),$('tank'),$('feed').closest('section')])node.inert=screen!=='tank';
  if(screen!=='tank'){tickState();save();}
  if(screen==='map'){
+   buildFishingMap();
    const spot=$('mapGroups').querySelector('[data-location="'+selectedLocation.id+'"]');
    (spot||$('mapBack')).focus({preventScroll:true});
  }else if(screen==='location'){$('castRod').focus({preventScroll:true});}
@@ -880,22 +937,72 @@ function showFishingScreen(screen){
  else if(screen==='catch'){$('catchReviewHeading').focus({preventScroll:true});}
  else $('count').focus({preventScroll:true});
 }
+function drawIconToCanvas(canvas, kind){
+    const ctx = canvas.getContext('2d'); const s = 4; ctx.clearRect(0,0,32,32);
+    const p = (x,y,c)=>{ctx.fillStyle=c;ctx.fillRect(x*4,y*4,4,4);};
+    if(kind==='river'){
+      [[1,5],[1,6],[2,4],[2,5],[2,6],[3,4],[4,5],[5,5],[5,6],[6,4],[6,5]].forEach(([x,y])=>p(x,y,'#6fd0ff')); [[0,1],[1,1],[1,2],[6,1],[6,2],[7,2]].forEach(([x,y])=>p(x,y,'#7ed686')); }
+    if(kind==='mountain'){
+      [[1,5],[2,4],[3,3],[4,2],[4,3],[4,4],[5,3],[6,4],[7,5],[2,5],[3,4],[5,4],[6,5]].forEach(([x,y])=>p(x,y,'#a6b4d0')); [[4,1],[3,2],[5,2]].forEach(([x,y])=>p(x,y,'#ffffff')); [[0,6],[1,6],[2,6],[6,6],[7,6]].forEach(([x,y])=>p(x,y,'#70c678')); }
+    if(kind==='pond'){
+      [[2,5],[3,4],[4,4],[5,4],[6,5],[5,6],[4,6],[3,6]].forEach(([x,y])=>p(x,y,'#6fd0ff')); [[1,2],[1,3],[2,2],[6,2],[6,3],[7,2]].forEach(([x,y])=>p(x,y,'#84d98b')); }
+    if(kind==='sea'){
+      for(let x=0;x<8;x++) p(x,5+(x%2),'#72d2ff'); [[1,2],[2,2],[3,2],[2,1],[2,3]].forEach(([x,y])=>p(x,y,'#fff0a0')); }
+    if(kind==='forest'){
+      [[1,5],[2,4],[2,5],[2,6],[3,3],[3,4],[3,5],[3,6],[4,4],[4,5],[4,6],[5,5],[6,4],[6,5],[6,6]].forEach(([x,y])=>p(x,y,'#6fd47f')); [[3,7],[6,7]].forEach(([x,y])=>p(x,y,'#8d5d3e')); }
+    if(kind==='cave'){
+      [[1,5],[1,6],[2,4],[2,5],[2,6],[3,3],[3,4],[4,3],[5,4],[6,4],[6,5],[6,6],[7,6]].forEach(([x,y])=>p(x,y,'#9aa4b6')); [[3,5],[4,4],[4,5],[5,5]].forEach(([x,y])=>p(x,y,'#111827')); [[6,2],[7,1],[7,2]].forEach(([x,y])=>p(x,y,'#86e0ff')); }
+    if(kind==='island'){
+      [[1,6],[2,6],[3,6],[4,6],[5,6],[6,6],[2,5],[3,5],[4,5],[5,5]].forEach(([x,y])=>p(x,y,'#eecb77')); [[5,2],[5,3],[5,4],[4,3],[6,3],[4,2],[6,2]].forEach(([x,y])=>p(x,y,'#7ad37f')); [[5,5]].forEach(([x,y])=>p(x,y,'#8a603f')); }
+    if(kind==='submarine'){
+      [[1,5],[2,4],[3,4],[4,4],[5,4],[6,5],[2,5],[3,5],[4,5],[5,5],[2,6],[3,6],[4,6],[5,6]].forEach(([x,y])=>p(x,y,'#ffd36c')); [[6,3],[7,3],[7,4]].forEach(([x,y])=>p(x,y,'#9bc0ff')); [[1,1],[2,1],[2,2],[3,2]].forEach(([x,y])=>p(x,y,'#d3e2ff')); }
+    const extra={
+      desert:['........','...GG...','...GG.G.','.G.GG.G.','.GGGGGG.','...GG...','SSSSSSSS','SSSSSSSS'],
+      swamp:['........','.G....G.','.GG..GG.','..G.GG..','..G..G..','WWWWWWWW','.WWWWWW.','GGGGGGGG'],
+      sewer:['.MMMMMM.','MM....MM','MM.GG.MM','MM.GG.MM','MM.GG.MM','MM.GG.MM','..GGGG..','WWWWWWWW'],
+      bug_lair:['........','..RRRR..','.RRRRRR.','RRRYYRRR','..YYYY..','...YY...','..YYYY..','GGGGGGGG'],
+      crabpot:['........','..R..R..','.RR..RR.','..RRRR..','.RYYYYR.','RRYYYYRR','.R....R.','WWWWWWWW']
+    };
+    if(extra[kind]){const colors={G:'#70ce82',S:'#e6c56b',W:'#6fd0ff',M:'#9aa4b6',R:'#ed8b83',Y:'#ffd36c'};extra[kind].forEach((row,y)=>[...row].forEach((c,x)=>{if(colors[c])p(x,y,colors[c]);}));}
+    ctx.strokeStyle = '#0b1020'; ctx.lineWidth = 2; ctx.strokeRect(1,1,30,30);
+  }
 function buildFishingMap(){
  const groups=[['natural','日常水域'],['adventure','探索水域'],['special','特殊水域']];
- const root=$('mapGroups');
- root.replaceChildren();
- $('mapSummary').textContent='共 '+fishingLocations.length+' 个地点 · 选择任意地点开始探索。';
+ const coordinates={river:[86,104,'river','淡水河流'],lake:[146,45,'mountain','高山湖泊'],pond:[126,151,'pond','浅水池塘'],ocean:[245,135,'sea','海洋水域'],woods:[49,54,'forest','森林水域'],mine:[179,65,'cave','地下暗河'],desert:[210,112,'desert','沙漠绿洲'],swamp:[44,126,'swamp','湿地水域'],sewer:[63,164,'sewer','地下水渠'],bug_lair:[204,83,'bug_lair','地下水域'],island:[286,54,'island','热带水域'],submarine:[282,106,'submarine','深海水域'],crabpot:[263,169,'crabpot','无需鱼竿']};
+ const root=$('mapGroups'),markers=$('pixelMapMarkers');
+ root.replaceChildren();markers.replaceChildren();
+ const enter=loc=>{selectedLocation=loc;renderLocation();showFishingScreen('location');};
+ $('pixelCapacity').textContent=usedSpace()+' / '+CAPACITY;
+ $('pixelDex').textContent=discoveredSpecies.size+' / '+species.length;
+ $('pixelCurrentName').textContent=selectedLocation.name;
+ $('pixelCurrentDesc').textContent=selectedLocation.desc;
+ $('pixelStart').textContent=selectedLocation.id==='crabpot'?'前往蟹笼':'开始钓鱼';
+ $('pixelStart').onclick=()=>enter(selectedLocation);
+ $('mapSummary').textContent='共 '+fishingLocations.length+' 个地点 · 地点进度按已收集的常规鱼种计算，传奇鱼另计。';
+ for(const [index,loc] of fishingLocations.entries()){
+   const [x,y]=coordinates[loc.id];
+   const pin=document.createElement('button');pin.type='button';pin.className='world-pin'+(loc.id===selectedLocation.id?' selected':'');
+   pin.style.left=(x/320*100)+'%';pin.style.top=(y/200*100)+'%';pin.textContent=String(index+1);
+   pin.setAttribute('aria-label',loc.name+'，进入水域');pin.title=loc.name;pin.onclick=()=>enter(loc);markers.appendChild(pin);
+ }
  for(const [key,label] of groups){
    const group=document.createElement('div');group.className='map-group';
    const h=document.createElement('h2');h.textContent=label;group.appendChild(h);
    const grid=document.createElement('div');grid.className='map-grid';
    for(const loc of fishingLocations.filter(l=>l.group===key)){
-     const button=document.createElement('button');button.type='button';button.className='map-spot';button.dataset.location=loc.id;
-     button.style.borderColor=loc.palette[3];button.style.background=loc.palette[5];
-     const icon=document.createElement('span');icon.className='spot-icon';icon.textContent=loc.icon;icon.setAttribute('aria-hidden','true');
-     const name=document.createElement('span');name.className='spot-name';name.textContent=loc.name;
-     button.append(icon,name);button.onclick=()=>{selectedLocation=loc;renderLocation();showFishingScreen('location');};
-     grid.appendChild(button);
+     const button=document.createElement('button');button.type='button';button.className='map-spot'+(loc.id===selectedLocation.id?' selected':'');button.dataset.location=loc.id;
+     const icon=document.createElement('span');icon.className='spot-icon';icon.setAttribute('aria-hidden','true');
+     const art=document.createElement('canvas');art.width=32;art.height=32;icon.appendChild(art);
+     const details=document.createElement('span');details.className='spot-details';
+     const name=document.createElement('span');name.className='spot-name';
+     const index=document.createElement('span');index.className='spot-index';index.textContent=String(fishingLocations.indexOf(loc)+1).padStart(2,'0')+' ';
+     name.append(index,document.createTextNode(loc.name));
+     const type=document.createElement('small');type.textContent=coordinates[loc.id][3];
+     const pool=poolFor(loc.id),collected=pool.filter(sp=>discoveredSpecies.has(sp.id)).length;
+     const progress=document.createElement('small');progress.className='spot-progress';progress.textContent='图鉴 '+collected+' / '+pool.length;
+     details.append(name,type,progress);button.append(icon,details);button.onclick=()=>enter(loc);
+     button.setAttribute('aria-label',loc.name+'，'+type.textContent+'，'+progress.textContent+'，进入水域');
+     grid.appendChild(button);drawIconToCanvas(art,coordinates[loc.id][2]);
    }
    group.appendChild(grid);root.appendChild(group);
  }
