@@ -305,6 +305,28 @@ canvas{touch-action:none}
 @keyframes fishingBite{0%,100%{opacity:1}50%{opacity:.35}}
 @media(max-height:480px){#reelPanel{inset:3px;padding:5px;gap:3px}#reelPanel h2{font-size:13px}#reelPanel .reel-help{font-size:10px}#castRod{height:50px;min-height:50px}#reelStatus{display:none}#river .location-caption{display:none}}
 
+
+/* V1.13.0: tackle shop, wallet and equipment. */
+.home-nav{gap:4px}.home-nav .tag{padding:8px 6px}
+#homeCoins{color:#f6d685;white-space:nowrap}
+#shopPage{position:absolute;inset:0;z-index:8;display:flex;flex-direction:column;background:#102833;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+#shopPage header{flex:none}#shopPage header small{color:#f6d685}
+.shop-scroll{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;padding:12px}
+.shop-banner{padding:12px;border:3px solid #af9b70;background:#384b42;box-shadow:0 4px 0 #0d2129;margin-bottom:14px}
+.shop-banner strong{color:#fff0bd;font-size:18px}.shop-banner p{margin:6px 0 0;font-size:12px;line-height:1.5;color:#e2e4ce}
+.shop-list{display:grid;gap:12px}.shop-item{padding:10px;background:#264453;border:3px solid #789fa9;box-shadow:0 4px 0 #0d2129}
+.shop-item-top{display:flex;gap:10px;align-items:center}.shop-art{width:52px;height:52px;flex:none;border:2px solid #789fa9;background:#1b3743;image-rendering:pixelated}
+.shop-item h3{margin:0 0 4px;color:#fff6c8;font-size:16px}.shop-item p{margin:5px 0;color:#d4e4d7;font-size:12px;line-height:1.5}
+.shop-item small{color:#b5d3d0;font-size:11px}.shop-price{color:#f6d685;font-weight:bold}
+.shop-buttons{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:10px}.shop-buttons button{padding:9px 4px}
+.shop-buttons button:disabled{opacity:.48;cursor:default;transform:none}
+#shopFeedback{min-height:16px;margin:12px 0 0;font-size:12px;color:#fff0bd}
+#tackleSelect{width:100%;font:inherit;font-size:16px;padding:8px;color:#fff6c8;background:#264453;border:3px solid #6d92a0;border-radius:0}
+#tackleField{margin-bottom:10px}#tackleField label{display:block;color:#b5d3d0;font-size:11px;margin-bottom:5px}
+#river .river-controls.busy #tackleField,#river .river-controls.crabpot #tackleField{display:none}
+#reelTackle{font-size:11px;color:#f6d685;min-height:13px}
+@media(max-width:350px){.home-nav .tag{padding:7px 4px;font-size:10px}main>header{padding-left:8px;padding-right:8px}}
+
 </style>
 </head>
 <body>
@@ -312,9 +334,9 @@ canvas{touch-action:none}
 <header>
   <div>
     <h1>小小鱼缸</h1>
-    <small id="day">像素鱼缸 · 慢慢长大</small>
+    <small id="day">像素鱼缸 · 慢慢长大</small><small id="homeCoins">100 G</small>
   </div>
-  <div class="home-nav"><button type="button" class="tag" id="catalogOpen">图鉴</button><button type="button" class="tag" id="count">去钓鱼</button></div>
+  <div class="home-nav"><button type="button" class="tag" id="shopOpen">商店</button><button type="button" class="tag" id="catalogOpen">图鉴</button><button type="button" class="tag" id="count">去钓鱼</button></div>
 </header>
 <div id="tank">
   <canvas id="scene" aria-label="像素鱼缸，点击小鱼查看资料"></canvas>
@@ -460,7 +482,7 @@ canvas{touch-action:none}
         <div class="reel-column"><small>鱼的位置</small><div id="reelTrack" role="img" aria-label="绿色区域与鱼的位置"><div id="reelZone"></div><div id="reelFish"></div></div></div>
         <div class="reel-column"><small>捕获</small><div id="reelGauge" role="progressbar" aria-label="捕获进度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="34"><div id="reelGaugeFill"></div></div><small id="reelPercent">34%</small></div>
       </div>
-      <div id="reelStatus">保持鱼儿在绿色区域内</div>
+      <div id="reelStatus">保持鱼儿在绿色区域内</div><div id="reelTackle" class="hidden"></div>
     </div>
   </div>
   <div id="locationCaption" class="location-caption"></div>
@@ -469,12 +491,21 @@ canvas{touch-action:none}
     <label class="rod-label" for="rodSelect">当前鱼竿</label>
     <select id="rodSelect"></select>
     <p id="rodHint"></p>
+    <div id="tackleField"><label for="tackleSelect">钓鱼配件</label><select id="tackleSelect"><option value="">不装备</option></select></div>
     <div class="actions">
       <button id="changeRod" type="button">换鱼竿</button>
       <button id="riverBack" type="button">返回地图</button>
       <button class="primary" id="castRod" type="button">开始钓鱼</button>
     </div>
   </div>
+</div>
+<div id="shopPage" class="hidden" aria-hidden="true" inert>
+ <header><div><h1>渔具商店</h1><small id="shopCoins">100 G</small></div><button type="button" id="shopBack" class="tag">返回鱼缸</button></header>
+ <div class="shop-scroll">
+  <div class="shop-banner"><strong>河畔渔具铺</strong><p>出售鱼获赚取金币，再购买渔具。每次只能装备一种配件，进入收线时消耗一次耐久。</p></div>
+  <div id="shopItems" class="shop-list"></div>
+  <p id="shopFeedback" role="status" aria-live="polite"></p>
+ </div>
 </div>
 <div id="catchReview" class="hidden" aria-hidden="true" inert>
  <header><div><h1 id="catchReviewHeading" tabindex="-1">鱼获确认</h1><small id="catchLocation"></small></div><span class="tag">待处理</span></header>
@@ -666,6 +697,29 @@ palette.forEach((c,i)=>colorsByName[c]='色号'+(i+1));
 let saved;try{saved=JSON.parse(localStorage.getItem(key))}catch(e){}
 const now=Date.now();
 let state={born:now,last:now,feeds:0,night:false,fish:[],pendingCatch:null,soldCount:0,...(saved&&typeof saved==='object'?saved:{})};
+const tackleItems=[{"id":"stabilizer","name":"稳定器","price":300,"uses":10,"bar":1.2,"loss":1,"gain":1,"desc":"绿色捕获条长度增加 20%。","color":"#8bc8a1"},{"id":"trap_bobber","name":"防脱浮漂","price":260,"uses":10,"bar":1,"loss":0.75,"gain":1,"desc":"鱼离开绿条时，捕获进度下降速度降低 25%。","color":"#e7a76f"},{"id":"quick_reel","name":"快速收线轮","price":340,"uses":10,"bar":1,"loss":1,"gain":1.2,"desc":"鱼在绿条内时，捕获进度增长速度增加 20%。","color":"#9ec4e2"}];
+function saleValue(sp){return Math.round((18+sp.rarity*.85)*(sp.habitats.includes('legendary')||sp.habitats.includes('legendary2')?2.8:1));}
+function normalizeWallet(st,items){
+ st.coins=Number.isSafeInteger(st.coins)&&st.coins>=0?st.coins:100;
+ const old=st.tackle&&typeof st.tackle==='object'?st.tackle:{};
+ st.tackle={};for(const item of items)st.tackle[item.id]=Number.isSafeInteger(old[item.id])&&old[item.id]>=0?Math.min(9990,old[item.id]):0;
+ st.equippedTackle=items.some(i=>i.id===st.equippedTackle&&st.tackle[i.id]>0)?st.equippedTackle:null;
+}
+function purchaseTackle(st,item){
+ if(!item||st.coins<item.price||st.tackle[item.id]+item.uses>9990)return false;
+ st.coins-=item.price;st.tackle[item.id]+=item.uses;
+ return true;
+}
+function takeTackleUse(st,items){
+ const item=items.find(i=>i.id===st.equippedTackle&&st.tackle[i.id]>0);
+ if(!item)return null;
+ st.tackle[item.id]--;
+ if(st.tackle[item.id]===0)st.equippedTackle=null;
+ return item;
+}
+normalizeWallet(state,tackleItems);
+function catchPrice(fish){return saleValue(speciesOf(fish));}
+function coinLabel(n){return n.toLocaleString('en-US')+' G';}
 let selectedId=null,noticeTimer;
 function rand(a,b){return a+Math.random()*(b-a)}
 function randInt(a,b){return Math.floor(rand(a,b+1))}
@@ -757,6 +811,7 @@ function resize(){const r=canvas.getBoundingClientRect();W=Math.max(1,r.width);H
 resize();window.addEventListener('resize',resize);if(window.ResizeObserver)new ResizeObserver(resize).observe($('tank'));rebuildDisplayFish();
 function update(){
   $('count').textContent='去钓鱼';
+  $('homeCoins').textContent=coinLabel(state.coins);$('shopCoins').textContent='余额 '+coinLabel(state.coins);
   $('riverCapacity').textContent=state.fish.length+' 条小鱼 · 容量 '+usedSpace()+' / '+CAPACITY;
   $('mapCapacity').textContent=$('riverCapacity').textContent;
   const used=usedSpace();
@@ -978,7 +1033,65 @@ for(const rod of rods){
 function renderRod(){
  $('rodSelect').value=selectedRod.id;
  $('rodHint').textContent='不同鱼竿有不同的钓鱼表现，可以自由尝试。';
+ renderTackleSelect();
 }
+
+function renderTackleSelect(){
+ const select=$('tackleSelect');select.replaceChildren();
+ const empty=document.createElement('option');empty.value='';empty.textContent='不装备配件';select.appendChild(empty);
+ for(const item of tackleItems){
+  if(!state.tackle[item.id])continue;
+  const option=document.createElement('option');option.value=item.id;option.textContent=item.name+' · 剩余 '+state.tackle[item.id]+' 次';select.appendChild(option);
+ }
+ select.value=state.equippedTackle||'';
+}
+function equipTackle(id){
+ if(fishingSession)return false;
+ if(id&&!tackleItems.some(i=>i.id===id&&state.tackle[id]>0))return false;
+ state.equippedTackle=id||null;renderTackleSelect();save();return true;
+}
+function drawTackleIcon(canvas,item){
+ const c=canvas.getContext('2d');c.imageSmoothingEnabled=false;
+ const rect=(x,y,w,h,color)=>{c.fillStyle=color;c.fillRect(x,y,w,h)};
+ rect(0,0,24,24,'#1b3743');rect(3,20,18,2,'#102833');
+ const dark='#263c40',light=item.color;
+ if(item.id==='stabilizer'){
+  rect(5,4,14,16,dark);rect(7,5,10,14,light);rect(9,7,6,10,'#436e5c');rect(11,2,2,20,'#d7e6b6');rect(7,9,10,3,'#bce2bb');
+ }else if(item.id==='trap_bobber'){
+  rect(11,2,2,4,'#d6dfd4');rect(6,6,12,13,dark);rect(8,5,8,15,light);rect(6,9,12,5,'#e7e3be');rect(10,20,4,2,'#91adab');
+ }else{
+  rect(5,7,14,12,dark);rect(7,5,10,16,light);rect(5,9,14,8,light);rect(10,10,5,6,'#385c74');rect(17,5,2,8,'#e2d4ae');rect(17,4,5,3,'#9b7751');
+ }
+}
+function renderShop(){
+ $('shopCoins').textContent='余额 '+coinLabel(state.coins);
+ const root=$('shopItems');root.replaceChildren();
+ for(const item of tackleItems){
+  const card=document.createElement('article');card.className='shop-item';
+  const top=document.createElement('div');top.className='shop-item-top';
+  const art=document.createElement('canvas');art.className='shop-art';art.width=24;art.height=24;art.setAttribute('aria-hidden','true');drawTackleIcon(art,item);
+  const details=document.createElement('div'),name=document.createElement('h3'),desc=document.createElement('p'),stock=document.createElement('small');
+  name.textContent=item.name;desc.textContent=item.desc;stock.textContent='剩余 '+state.tackle[item.id]+' 次 · 每件 '+item.uses+' 次';
+  details.append(name,desc,stock);top.append(art,details);card.appendChild(top);
+  const row=document.createElement('div');row.className='shop-buttons';
+  const buy=document.createElement('button');buy.type='button';buy.className='primary';buy.textContent='购买 '+coinLabel(item.price);buy.disabled=state.coins<item.price||state.tackle[item.id]+item.uses>9990;
+  buy.onclick=()=>{
+   if(!purchaseTackle(state,item))return;
+   if(!state.equippedTackle)state.equippedTackle=item.id;
+   renderTackleSelect();save();renderShop();
+   $('shopFeedback').textContent='已购买 '+item.name+'，增加 '+item.uses+' 次使用。';
+  };
+  const equip=document.createElement('button');equip.type='button';
+  const active=state.equippedTackle===item.id;
+  equip.textContent=active?'卸下配件':'装备';equip.disabled=state.tackle[item.id]===0;
+  equip.onclick=()=>{if(equipTackle(active?'':item.id)){renderShop();$('shopFeedback').textContent=active?'已卸下 '+item.name:'已装备 '+item.name;}};
+  row.append(buy,equip);card.appendChild(row);root.appendChild(card);
+ }
+}
+$('shopOpen').onclick=()=>{$('shopFeedback').textContent='';showFishingScreen('shop');};
+$('shopBack').onclick=()=>showFishingScreen('tank');
+$('tackleSelect').onchange=e=>equipTackle(e.target.value);
+
 function setRod(id){
  const rod=rods.find(r=>r.id===id);if(!rod)return;
  selectedRod=rod;state.rodId=rod.id;renderRod();save();
@@ -1018,7 +1131,7 @@ function showFishingScreen(screen){
  closeModal();
  if(state.pendingCatch&&screen!=='catch')screen='catch';
  if(screen!=='location')resetFishing();
- const mapping={map:'fishingMap',location:'river',catalog:'encyclopedia',catch:'catchReview'};
+ const mapping={map:'fishingMap',location:'river',catalog:'encyclopedia',catch:'catchReview',shop:'shopPage'};
  for(const [kind,id] of Object.entries(mapping)){
    const visible=kind===screen;
    $(id).classList.toggle('hidden',!visible);
@@ -1033,6 +1146,7 @@ function showFishingScreen(screen){
    (spot||$('mapBack')).focus({preventScroll:true});
  }else if(screen==='location'){$('castRod').focus({preventScroll:true});}
  else if(screen==='catalog'){$('catalogBack').focus({preventScroll:true});}
+ else if(screen==='shop'){renderShop();$('shopBack').focus({preventScroll:true});}
  else if(screen==='catch'){$('catchReviewHeading').focus({preventScroll:true});}
  else $('count').focus({preventScroll:true});
 }
@@ -1238,6 +1352,7 @@ function syncCatchCapacity(){
  if($('catchOwnedCount').textContent!==ownedLabel)$('catchOwnedCount').textContent=ownedLabel;
  $('catchOwnership').classList.toggle('not-owned',owned===0);
  $('catchKeep').disabled=!canKeep;
+ $('catchSell').textContent='出售 '+coinLabel(catchPrice(pending.fish));
  $('catchStatus').textContent=canKeep?'尚未加入鱼缸。请选择处理方式。':'鱼缸已满，可以选择卖钱或放生。';
  $('catchLife').textContent=remainingDays(pending.fish)+' 天';
 }
@@ -1263,7 +1378,7 @@ function decideCatch(action){
  const pending=state.pendingCatch;if(!pending||!['keep','release','sell'].includes(action))return false;
  const keep=action==='keep';
  tickState();
- const fish=pending.fish;
+ const fish=pending.fish,sale=catchPrice(fish);
  if(keep&&usedSpace()+fish.size>CAPACITY){syncCatchCapacity();save();return false;}
  if(keep){
    // The attributes are fixed at capture; growth and hunger start when the fish enters the tank.
@@ -1271,13 +1386,13 @@ function decideCatch(action){
    fish.hungerTick=Date.now();
    state.fish.push(fish);displayFish.push(newDisplayFish(fish));
  }else if(action==='sell'){
-   // Record the sale only; no price, currency balance or retroactive payout until the economy is defined.
    state.soldCount=Math.min(Number.MAX_SAFE_INTEGER,state.soldCount+1);
+   state.coins=Math.min(Number.MAX_SAFE_INTEGER,state.coins+sale);
  }
  state.pendingCatch=null;
  save();
  showFishingScreen('location');
- $('catchFeedback').textContent=keep?'已放入鱼缸：'+speciesOf(fish).name+'（昵称：'+fish.name+'）':action==='sell'?'已出售：'+speciesOf(fish).name+'（暂未结算金币）':'已放生：'+speciesOf(fish).name;
+ $('catchFeedback').textContent=keep?'已放入鱼缸：'+speciesOf(fish).name+'（昵称：'+fish.name+'）':action==='sell'?'已出售：'+speciesOf(fish).name+'，获得 '+coinLabel(sale):'已放生：'+speciesOf(fish).name;
  $('catchFeedback').classList.remove('hidden');
  return true;
 }
@@ -1359,10 +1474,10 @@ const fishingProfiles=Object.freeze({
  oyster:[12,"sinker"],
  clam:[13,"sinker"]
 });
-function newReel(profile){
+function newReel(profile,tackle=null){
  const [score,behavior]=profile,d=score/100,legendary=score>=110;
- const height=clamp(.385-.155*d,.17,.35);
- return {difficulty:d,score,behavior,legendary,height,bar:1-height,velocity:0,held:false,fish:1-height/2,fishVelocity:0,target:.50,turn:.85,progress:legendary?.30:.32,inside:true,burst:0,elapsed:0};
+ const height=clamp(.385-.155*d,.17,.35)*(tackle?.bar||1);
+ return {difficulty:d,score,behavior,legendary,height,bar:1-height,velocity:0,held:false,fish:1-height/2,fishVelocity:0,target:.50,turn:.85,progress:legendary?.30:.32,inside:true,burst:0,elapsed:0,tackle:tackle?.id||null,gainMultiplier:tackle?.gain||1,lossMultiplier:tackle?.loss||1};
 }
 function advanceReel(g,dt,random=Math.random){
  const d=g.difficulty,limit=1-g.height;
@@ -1399,7 +1514,7 @@ function advanceReel(g,dt,random=Math.random){
  g.inside=g.fish>=g.bar&&g.fish<=g.bar+g.height;
  const gain=clamp(.116-.047*d,.045,.11);
  const loss=.075+.07*d+(g.legendary?.020:0);
- g.progress=clamp(g.progress+(g.inside?gain:-loss)*dt,0,1);
+ g.progress=clamp(g.progress+(g.inside?gain*g.gainMultiplier:-loss*g.lossMultiplier)*dt,0,1);
 }
 function fishingFeedback(message){
  $('catchFeedback').textContent=message;
@@ -1427,7 +1542,7 @@ function resetFishing(){
  const oldPointer=reelPointer;reelPointer=null;
  if(oldPointer!==null){try{if($('castRod').hasPointerCapture(oldPointer))$('castRod').releasePointerCapture(oldPointer);}catch(e){}}
  setReelHeld(false);
- $('reelPanel').classList.add('hidden');$('locationControls').classList.remove('busy');$('castRod').classList.remove('bite','reeling');
+ $('reelPanel').classList.add('hidden');$('reelTackle').classList.add('hidden');$('locationControls').classList.remove('busy');$('castRod').classList.remove('bite','reeling');
  $('castRod').removeAttribute('aria-label');$('riverBackTop').textContent='返回地图';
  $('castRod').textContent=selectedLocation.id==='crabpot'?'收取蟹笼':'开始钓鱼';
  drawFishingCast('idle');
@@ -1465,7 +1580,10 @@ function startFishing(){
 function startReel(){
  const f=fishingSession;if(!f||f.phase!=='bite'||!f.sp)return;
  const profile=fishingProfiles[f.sp.id]||[55,'mixed'];
- f.phase='reel';f.elapsed=0;f.game=newReel(profile);
+ const tackle=takeTackleUse(state,tackleItems);
+ f.phase='reel';f.elapsed=0;f.game=newReel(profile,tackle);
+ $('reelTackle').textContent=tackle?'配件生效：'+tackle.name:'';$('reelTackle').classList.toggle('hidden',!tackle);
+ if(tackle){renderTackleSelect();save();}
  $('castRod').classList.remove('bite');$('castRod').classList.add('reeling');$('castRod').textContent='按住收线 ↑';
  $('castRod').setAttribute('aria-label','按住让绿色区域上升，松开让它下降');
  $('reelPanel').classList.remove('hidden');fishingFeedback('鱼已上钩！');
