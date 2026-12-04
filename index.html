@@ -737,11 +737,11 @@ function legendaryEncounterRate(rod,st=state){const level=rod?.level||1;return l
 function markLegendEncounter(st,sp,locationId){if(locationId==='test'||!sp||!isLegendary(sp)||st.firstLegendEncountered)return false;st.firstLegendEncountered=true;return true;}
 
 const rods=[
- {id:'wood',name:'破钓竿',level:1,bar:.60,gain:.80,loss:1.20},
- {id:'light',name:'好钓竿',level:2,bar:.70,gain:.85,loss:1.15},
- {id:'balanced',name:'超级钓竿',level:3,bar:.80,gain:.90,loss:1.10},
- {id:'strong',name:'顶级钓竿',level:4,bar:.90,gain:.95,loss:1.05},
- {id:'fine',name:'大师钓竿',level:5,bar:1,gain:1,loss:1}
+ {id:'wood',name:'破钓竿',desc:'老旧但还能钓，适合随手试试。',level:1,bar:.60,gain:.80,loss:1.20},
+ {id:'light',name:'好钓竿',desc:'轻便好上手，适合日常垂钓。',level:2,bar:.70,gain:.85,loss:1.15},
+ {id:'balanced',name:'超级钓竿',desc:'手感更稳，面对多数鱼都更从容。',level:3,bar:.80,gain:.90,loss:1.10},
+ {id:'strong',name:'顶级钓竿',desc:'相当顺手，面对难缠的鱼也更有把握。',level:4,bar:.90,gain:.95,loss:1.05},
+ {id:'fine',name:'大师钓竿',desc:'手感近乎完美，是老练钓手的选择。',level:5,bar:1,gain:1,loss:1}
 ];
 const fishingDifficultyTiers=[{"level":1,"name":"简单","min":8,"max":30,"id":"sardine","fish":"沙丁鱼","score":29},{"level":2,"name":"普通","min":31,"max":55,"id":"flounder","fish":"比目鱼","score":50},{"level":3,"name":"困难","min":56,"max":80,"id":"pike","fish":"狗鱼","score":76},{"level":4,"name":"极难","min":81,"max":109,"id":"scorpion_carp","fish":"蝎鲤","score":99},{"level":5,"name":"传说","min":110,"max":130,"id":"legend","fish":"传说鱼","score":130}];
 function difficultyTier(score){return fishingDifficultyTiers.find(t=>score<=t.max)||fishingDifficultyTiers[4];}
@@ -791,7 +791,7 @@ let saved;try{saved=JSON.parse(localStorage.getItem(key))}catch(e){}
 const now=Date.now();
 let state={born:now,last:now,feeds:0,night:false,fish:[],pendingCatch:null,soldCount:0,...(saved&&typeof saved==='object'?saved:{})};
 // Economy configuration: shop purchases, prize pools and use-based inventory.
-const tackleItems=[{"id":"stabilizer","name":"初级稳定器","price":10,"uses":10,"bar":1.2,"loss":1,"gain":1,"desc":"绿色捕获条长度增加 20%。","color":"#8bc8a1","group":"bar","tier":20},{"id":"stabilizer_40","name":"中级稳定器","price":30,"uses":10,"bar":1.4,"loss":1,"gain":1,"desc":"绿色捕获条长度增加 40%。","color":"#8bc8a1","group":"bar","tier":40},{"id":"stabilizer_60","name":"高级稳定器","price":null,"uses":10,"bar":1.6,"loss":1,"gain":1,"desc":"绿色捕获条长度增加 60%。","color":"#8bc8a1","group":"bar","tier":60},{"id":"trap_bobber_20","name":"初级防脱浮漂","price":10,"uses":10,"bar":1,"loss":0.8,"gain":1,"desc":"鱼离开绿条时，捕获进度下降速度降低 20%。","color":"#e7a76f","group":"loss","tier":20},{"id":"trap_bobber_40","name":"中级防脱浮漂","price":30,"uses":10,"bar":1,"loss":0.6,"gain":1,"desc":"鱼离开绿条时，捕获进度下降速度降低 40%。","color":"#e7a76f","group":"loss","tier":40},{"id":"trap_bobber_60","name":"高级防脱浮漂","price":null,"uses":10,"bar":1,"loss":0.4,"gain":1,"desc":"鱼离开绿条时，捕获进度下降速度降低 60%。","color":"#e7a76f","group":"loss","tier":60},{"id":"quick_reel","name":"初级快速收线轮","price":10,"uses":10,"bar":1,"loss":1,"gain":1.2,"desc":"鱼在绿条内时，捕获进度增长速度增加 20%。","color":"#9ec4e2","group":"gain","tier":20},{"id":"quick_reel_40","name":"中级快速收线轮","price":30,"uses":10,"bar":1,"loss":1,"gain":1.4,"desc":"鱼在绿条内时，捕获进度增长速度增加 40%。","color":"#9ec4e2","group":"gain","tier":40},{"id":"quick_reel_60","name":"高级快速收线轮","price":null,"uses":10,"bar":1,"loss":1,"gain":1.6,"desc":"鱼在绿条内时，捕获进度增长速度增加 60%。","color":"#9ec4e2","group":"gain","tier":60}];
+const tackleItems=[{"id":"stabilizer","name":"初级稳定器","price":10,"uses":10,"bar":1.2,"loss":1,"gain":1,"desc":"绿色捕获条会变得更宽一些。","color":"#8bc8a1","group":"bar","tier":20},{"id":"stabilizer_40","name":"中级稳定器","price":30,"uses":10,"bar":1.4,"loss":1,"gain":1,"desc":"绿色捕获条会明显变宽。","color":"#8bc8a1","group":"bar","tier":40},{"id":"stabilizer_60","name":"高级稳定器","price":null,"uses":10,"bar":1.6,"loss":1,"gain":1,"desc":"绿色捕获条会大幅变宽。","color":"#8bc8a1","group":"bar","tier":60},{"id":"trap_bobber_20","name":"初级防脱浮漂","price":10,"uses":10,"bar":1,"loss":0.8,"gain":1,"desc":"鱼脱离绿条时，捕获进度下降会慢一些。","color":"#e7a76f","group":"loss","tier":20},{"id":"trap_bobber_40","name":"中级防脱浮漂","price":30,"uses":10,"bar":1,"loss":0.6,"gain":1,"desc":"鱼脱离绿条时，捕获进度下降会明显变慢。","color":"#e7a76f","group":"loss","tier":40},{"id":"trap_bobber_60","name":"高级防脱浮漂","price":null,"uses":10,"bar":1,"loss":0.4,"gain":1,"desc":"鱼脱离绿条时，捕获进度下降会大幅变慢。","color":"#e7a76f","group":"loss","tier":60},{"id":"quick_reel","name":"初级快速收线轮","price":10,"uses":10,"bar":1,"loss":1,"gain":1.2,"desc":"鱼在绿条内时，捕获进度会增长得更快一些。","color":"#9ec4e2","group":"gain","tier":20},{"id":"quick_reel_40","name":"中级快速收线轮","price":30,"uses":10,"bar":1,"loss":1,"gain":1.4,"desc":"鱼在绿条内时，捕获进度增长会明显加快。","color":"#9ec4e2","group":"gain","tier":40},{"id":"quick_reel_60","name":"高级快速收线轮","price":null,"uses":10,"bar":1,"loss":1,"gain":1.6,"desc":"鱼在绿条内时，捕获进度增长会大幅加快。","color":"#9ec4e2","group":"gain","tier":60}];
 const tackleGroups=[{id:'bar',name:'捕获条长度'},{id:'loss',name:'防脱 / 减缓进度下降'},{id:'gain',name:'收线 / 加快进度增长'}];
 function tackleGroup(item){return item.group||(item.bar!==undefined&&item.bar!==1?'bar':item.loss!==undefined&&item.loss!==1?'loss':item.gain!==undefined&&item.gain!==1?'gain':'other');}
 function equippedTackles(st,items){
@@ -1247,9 +1247,8 @@ function renderRod(){
  selectedRod=rods.find(r=>r.id===(practice?practiceRodId:state.rodId)&&(practice||rodAvailable(r)))||rods[0];
  for(const id of ['rodSelect','escapeRodSelect']){const select=$(id);for(const option of select.options){const rod=rods.find(r=>r.id===option.value);option.disabled=!practice&&!rodAvailable(rod);option.textContent=rod.name+(practice?' · 练习免费':rod.level===1?' · 无限':' · '+safeStock(state.rodStock[rod.id])+' 次'+(rod.level===5?' · 限时任务专用（待开放）':''));}select.value=selectedRod.id;}
  renderSpecialChoices();renderStamina();
- const pct=v=>Math.round(v*100)+'%';
- const stats='相对顶级竿：捕获条 '+pct(selectedRod.bar)+' · 收线 '+pct(selectedRod.gain)+' · 进度流失 '+pct(selectedRod.loss);
- $('rodHint').textContent=stats+(selectedLocation.id==='test'?'。当前测试：'+testDifficulty().fish+' '+testDifficulty().score+'，练习不消耗配件耐久。':'。'+legendLocationStatus(selectedLocation.id)+' · 总上钩率 '+(unlockedLegends(selectedLocation.id).length*legendaryEncounterRate(selectedRod)*100).toFixed(2)+'%；配件不改变上钩率。'+(!state.firstLegendEncountered&&selectedRod.level<=3&&unlockedLegends(selectedLocation.id).length?' 首次遇见加成生效。':''));
+ const stats=selectedRod.desc;
+ $('rodHint').textContent=stats+(selectedLocation.id==='test'?' 当前测试：'+testDifficulty().fish+' '+testDifficulty().score+'，练习不消耗配件耐久。':' '+legendLocationStatus(selectedLocation.id)+' · 配件不改变上钩率。'+(!state.firstLegendEncountered&&selectedRod.level<=3&&unlockedLegends(selectedLocation.id).length?' 首次遇见加成生效。':''));
  $('escapeRodHint').textContent=stats;
  renderTackleSelect();
 }
@@ -1393,7 +1392,7 @@ function renderShop(){
  $('shopCoins').textContent='余额 '+coinLabel(state.coins);
  if(shopView==='rods'){
  const rr=$('shopRods');rr.replaceChildren();
- for(const rod of rods){const price=economy.rodPrices[rod.id];if(!price)continue;const card=shopCard(rr,rod.name,rod.level===1?'永久免费':price?'每组'+economy.rodUses[rod.id]+'次 · 抛竿消耗1次':'抽奖获取 · 每组'+economy.rodUses[rod.id]+'次'+(rod.level===5?' · 限时任务专用（待开放）':''),rod.level===1?'无限次数':'剩余 '+state.rodStock[rod.id]+' 次');if(price){const row=document.createElement('div');row.className='shop-buttons';const b=document.createElement('button');b.type='button';b.className='primary';b.textContent='购买 '+coinLabel(price);b.disabled=state.coins<price;b.onclick=()=>{if(state.coins<price)return;state.coins-=price;addStock(state.rodStock,rod.id,economy.rodUses[rod.id]);save();renderShop();$('shopFeedback').textContent='已购买 '+rod.name+' ×'+economy.rodUses[rod.id]+'次';};row.appendChild(b);card.appendChild(row);}}
+ for(const rod of rods){const price=economy.rodPrices[rod.id];if(!price)continue;const card=shopCard(rr,rod.name,rod.desc+' 每组'+economy.rodUses[rod.id]+'次 · 抛竿消耗1次','剩余 '+state.rodStock[rod.id]+' 次');if(price){const row=document.createElement('div');row.className='shop-buttons';const b=document.createElement('button');b.type='button';b.className='primary';b.textContent='购买 '+coinLabel(price);b.disabled=state.coins<price;b.onclick=()=>{if(state.coins<price)return;state.coins-=price;addStock(state.rodStock,rod.id,economy.rodUses[rod.id]);save();renderShop();$('shopFeedback').textContent='已购买 '+rod.name+' ×'+economy.rodUses[rod.id]+'次';};row.appendChild(b);card.appendChild(row);}}
  }
  if(shopView==='special'){
  const sr=$('shopSpecial');sr.replaceChildren();for(const item of specialItems)shopCard(sr,item.name,item.desc,'库存 '+state.specialStock[item.id]+' 件 · 仅抽奖获取');
