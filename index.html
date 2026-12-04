@@ -913,6 +913,13 @@ function takeTackleUse(st,items){
  return active;
 }
 normalizeWallet(state,tackleItems);
+// One-time, opt-in local development grant. Remove this hook before public release.
+function applyDevCoinGrant(st,token){
+ if(token!=='fish-test-126-8f3c2a7d'||st.devCoinGrant126===true)return false;
+ addStock(st,'coins',1000000);st.devCoinGrant126=true;return true;
+}
+const devGrantToken=new URLSearchParams(location.search).get('devGrant');
+const devGrantApplied=applyDevCoinGrant(state,devGrantToken);
 function catchPrice(fish){return saleValue(speciesOf(fish));}
 function coinLabel(n){return n.toLocaleString('en-US')+' G';}
 let selectedId=null,noticeTimer;
@@ -2077,7 +2084,7 @@ if(state.pendingCatch){
  selectedLocation=fishingLocations.find(loc=>loc.id===state.pendingCatch.location)||fishingLocations[0];
  renderLocation();renderCatchReview();showFishingScreen('catch');
 }
-save();requestAnimationFrame(loop);setInterval(()=>{tickState();save();if(!$('shopPage').classList.contains('hidden'))renderShop();},30000);document.addEventListener('visibilitychange',()=>{tickState();save();});window.addEventListener('pagehide',()=>{tickState();save();});if('serviceWorker' in navigator && location.protocol!=='file:')navigator.serviceWorker.register('./sw.js').catch(()=>{});
+save();if(devGrantApplied)showToast('测试金币 +1,000,000 G');if(devGrantToken){const url=new URL(location.href);url.searchParams.delete('devGrant');try{history.replaceState(null,'',url.href);}catch(e){}}requestAnimationFrame(loop);setInterval(()=>{tickState();save();if(!$('shopPage').classList.contains('hidden'))renderShop();},30000);document.addEventListener('visibilitychange',()=>{tickState();save();});window.addEventListener('pagehide',()=>{tickState();save();});if('serviceWorker' in navigator && location.protocol!=='file:')navigator.serviceWorker.register('./sw.js').catch(()=>{});
 })();
 </script>
 </body>
