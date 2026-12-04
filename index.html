@@ -547,7 +547,7 @@ canvas{touch-action:none}
     <button type="button" data-shop-target="rods"><span class="shop-menu-icon" aria-hidden="true">🎣</span><strong>鱼竿商店</strong><small>购买鱼竿</small></button>
     <button type="button" data-shop-target="tackle"><span class="shop-menu-icon" aria-hidden="true">⚙️</span><strong>钓鱼配件</strong><small>按类型购买配件</small></button>
     <button type="button" data-shop-target="tickets"><span class="shop-menu-icon" aria-hidden="true">🎟️</span><strong>传说鱼门票</strong><small id="shopTicketSummary">永久解锁指定鱼种</small></button>
-    <button type="button" data-shop-target="special"><span class="shop-menu-icon" aria-hidden="true">✨</span><strong>特殊道具</strong><small id="shopSpecialSummary">查看稀有道具库存</small></button>
+    <button type="button" data-shop-target="special"><span class="shop-menu-icon" aria-hidden="true">✨</span><strong>特殊道具</strong><small id="shopSpecialSummary">神秘道具 · 抽奖获得</small></button>
    </div>
   </div>
   <div class="shop-view hidden" data-shop-view="lottery" aria-hidden="true" inert><div class="shop-banner" id="lotteryPanel"><strong>幸运抽奖机</strong><div class="lottery-stats"><small id="lotteryCount"></small><small id="lotteryReset"></small></div><div class="lottery-wheel-wrap"><svg id="lotteryWheel" viewBox="0 0 320 320" aria-hidden="true"><circle cx="160" cy="160" r="154" fill="#172b31" stroke="#c8a962" stroke-width="5"/><path d="M160 160 L88.50 36.16 A143 143 0 0 1 231.50 36.16 Z" fill="#568c78" stroke="#20343d" stroke-width="2"/><text x="160.00" y="54.00" text-anchor="middle" dominant-baseline="middle" fill="#fff6dd" font-size="17" font-weight="bold" paint-order="stroke" stroke="#26373d" stroke-width="2">普通</text><path d="M160 160 L231.50 36.16 A143 143 0 0 1 303.00 160.00 Z" fill="#52616e" stroke="#20343d" stroke-width="2"/><text x="251.80" y="107.00" text-anchor="middle" dominant-baseline="middle" fill="#fff6dd" font-size="14" font-weight="bold" paint-order="stroke" stroke="#26373d" stroke-width="2">谢谢惠顾</text><path d="M160 160 L303.00 160.00 A143 143 0 0 1 231.50 283.84 Z" fill="#427fba" stroke="#20343d" stroke-width="2"/><text x="251.80" y="213.00" text-anchor="middle" dominant-baseline="middle" fill="#fff6dd" font-size="17" font-weight="bold" paint-order="stroke" stroke="#26373d" stroke-width="2">高级</text><path d="M160 160 L231.50 283.84 A143 143 0 0 1 88.50 283.84 Z" fill="#447c88" stroke="#20343d" stroke-width="2"/><text x="160.00" y="266.00" text-anchor="middle" dominant-baseline="middle" fill="#fff6dd" font-size="14" font-weight="bold" paint-order="stroke" stroke="#26373d" stroke-width="2">再来一次</text><path d="M160 160 L88.50 283.84 A143 143 0 0 1 17.00 160.00 Z" fill="#8e65b4" stroke="#20343d" stroke-width="2"/><text x="68.20" y="213.00" text-anchor="middle" dominant-baseline="middle" fill="#fff6dd" font-size="17" font-weight="bold" paint-order="stroke" stroke="#26373d" stroke-width="2">稀有</text><path d="M160 160 L17.00 160.00 A143 143 0 0 1 88.50 36.16 Z" fill="#b58a36" stroke="#20343d" stroke-width="2"/><text x="68.20" y="107.00" text-anchor="middle" dominant-baseline="middle" fill="#fff6dd" font-size="17" font-weight="bold" paint-order="stroke" stroke="#26373d" stroke-width="2">大奖</text><circle cx="160" cy="160" r="34" fill="#223c43" stroke="#f0d081" stroke-width="4"/><circle cx="160" cy="160" r="24" fill="#c3a260"/><text x="160" y="161" dominant-baseline="middle" text-anchor="middle" font-size="25" font-weight="bold" fill="#273b3b">奖</text></svg><div class="lottery-pointer" aria-hidden="true"></div></div><p class="wheel-note">转盘仅用于展示中奖档次，实际概率见下方列表。</p><button class="primary" type="button" id="lotteryDraw" style="width:100%;margin-top:10px"></button><p id="lotteryResult" role="status" aria-live="polite"></p><details><summary>查看所有奖池与概率</summary><div id="lotteryOdds"></div></details></div></div>
@@ -557,7 +557,7 @@ canvas{touch-action:none}
   <div class="shop-view hidden" data-shop-view="tackle-loss" aria-hidden="true" inert><p class="ticket-note">配件在收线时消耗。中级配件每周限购15件，同类配件只能装备一种。</p><div id="shopItems-loss" class="shop-list"></div></div>
   <div class="shop-view hidden" data-shop-view="tackle-gain" aria-hidden="true" inert><p class="ticket-note">配件在收线时消耗。中级配件每周限购15件，同类配件只能装备一种。</p><div id="shopItems-gain" class="shop-list"></div></div>
   <div class="shop-view hidden" data-shop-view="tickets" aria-hidden="true" inert><p class="ticket-note">永久解锁指定水域的传说鱼。兑换将消耗鱼缸里的对应鱼和金币。</p><div id="shopTickets" class="shop-list"></div></div>
-  <div class="shop-view hidden" data-shop-view="special" aria-hidden="true" inert><p class="ticket-note">特殊道具仅可抽奖获得。在钓鱼界面选择使用。</p><div id="shopSpecial" class="shop-list"></div></div>
+  <div class="shop-view hidden" data-shop-view="special" aria-hidden="true" inert><p class="ticket-note">特殊道具仅可通过抽奖获得，获得后可在钓鱼界面选择使用。</p><div id="shopSpecial" class="shop-list"></div></div>
   <div class="shop-view hidden" data-shop-view="daily" aria-hidden="true" inert><p class="ticket-note">每日当地时间0点重置。仅正式钓鱼计入，完成后领取金币，逾期未领取的奖励不保留。</p><div id="dailyTasks" class="shop-list"></div></div>
  </div>
  <p id="shopFeedback" role="status" aria-live="polite"></p>
@@ -1385,7 +1385,7 @@ function renderDailyTasks(){
 function renderShop(){
  refreshEconomy(state);
  $('shopTicketSummary').textContent='已解锁 '+state.legendUnlocked.length+' / '+legendTickets.length;
- $('shopSpecialSummary').textContent='库存 '+specialItems.reduce((n,i)=>n+safeStock(state.specialStock[i.id]),0)+' 件';
+ const specialCount=specialItems.reduce((n,i)=>n+safeStock(state.specialStock[i.id]),0);$('shopSpecialSummary').textContent=specialCount?'已拥有 '+specialCount+' 件':'神秘道具 · 抽奖获得';
  if(shopView==='daily')renderDailyTasks();
  if(shopView==='lottery'){renderLottery();renderLotteryOdds();}
  if(shopView==='tickets')renderLegendTickets();
@@ -1395,7 +1395,7 @@ function renderShop(){
  for(const rod of rods){const price=economy.rodPrices[rod.id];if(!price)continue;const card=shopCard(rr,rod.name,rod.desc+' 每组'+economy.rodUses[rod.id]+'次 · 抛竿消耗1次','剩余 '+state.rodStock[rod.id]+' 次');if(price){const row=document.createElement('div');row.className='shop-buttons';const b=document.createElement('button');b.type='button';b.className='primary';b.textContent='购买 '+coinLabel(price);b.disabled=state.coins<price;b.onclick=()=>{if(state.coins<price)return;state.coins-=price;addStock(state.rodStock,rod.id,economy.rodUses[rod.id]);save();renderShop();$('shopFeedback').textContent='已购买 '+rod.name+' ×'+economy.rodUses[rod.id]+'次';};row.appendChild(b);card.appendChild(row);}}
  }
  if(shopView==='special'){
- const sr=$('shopSpecial');sr.replaceChildren();for(const item of specialItems)shopCard(sr,item.name,item.desc,'库存 '+state.specialStock[item.id]+' 件 · 仅抽奖获取');
+ const sr=$('shopSpecial');sr.replaceChildren();const owned=specialItems.filter(item=>safeStock(state.specialStock[item.id])>0);for(const item of owned)shopCard(sr,item.name,item.desc,'库存 '+state.specialStock[item.id]+' 件');if(owned.length<specialItems.length)shopCard(sr,'？？？','这里藏着神秘的特殊道具，等待有缘的钓手发现。','通过幸运抽奖机获得');
  }
  if(!shopView.startsWith('tackle-'))return;
  const group=shopView.slice('tackle-'.length),root=$('shopItems-'+group);root.replaceChildren();
