@@ -376,6 +376,8 @@ canvas{touch-action:none}
 #tank.tank-zoomed #tankRoom,#tank.tank-zoomed #tankGlass::before,#tank.tank-zoomed #tankGlass::after{opacity:0}
 @media(prefers-reduced-motion:reduce){#tankRoom,#tankGlass,#tankGlass::before,#tankGlass::after{transition:none}}
 
+
+#tankDecorOpen{position:absolute;top:10px;left:10px;z-index:3;min-height:34px;padding:6px 9px;background:#203d46e8;border-color:#789fa9;font-size:11px}.decor-preview{width:100%;height:140px;background:#142b35;border:2px solid #789fa9;margin-bottom:8px;overflow:hidden}.decor-preview svg,.decor-preview canvas{display:block;width:100%;height:100%;image-rendering:pixelated;shape-rendering:crispEdges}
 </style>
 </head>
 <body>
@@ -404,6 +406,7 @@ canvas{touch-action:none}
 <rect x="12" y="420" width="23" height="25" fill="#ab805e"/><rect x="9" y="416" width="29" height="7" fill="#c29b72"/><path d="M23 416V386H28V416ZM23 399H13V388H19V395H23ZM28 406H36V393H31V399H28Z" fill="#8fb17c"/><rect x="326" y="431" width="20" height="17" fill="#a58e6b"/><rect x="329" y="426" width="14" height="5" fill="#d6c69c"/><rect x="331" y="435" width="10" height="7" fill="#739a96"/>
 </svg></div>
   <div id="tankGlass"><canvas id="scene" aria-label="像素鱼缸，点击放大观赏"></canvas></div>
+  <button type="button" class="tag" id="tankDecorOpen">换背景</button>
   <button type="button" class="tag" id="tankViewToggle" aria-pressed="false">＋ 放大鱼缸</button>
   <div id="notice" role="status"></div>
   <div class="modal-backdrop" id="modalWrap" aria-hidden="true">
@@ -577,6 +580,7 @@ canvas{touch-action:none}
     <button type="button" data-shop-target="rods"><span class="shop-menu-icon" aria-hidden="true">🎣</span><strong>鱼竿商店</strong><small>购买鱼竿</small></button>
     <button type="button" data-shop-target="tackle"><span class="shop-menu-icon" aria-hidden="true">⚙️</span><strong>钓鱼配件</strong><small>按类型购买配件</small></button>
     <button type="button" data-shop-target="tickets"><span class="shop-menu-icon" aria-hidden="true">🎟️</span><strong>传说鱼门票</strong><small id="shopTicketSummary">永久解锁指定鱼种</small></button>
+    <button type="button" data-shop-target="decor"><span class="shop-menu-icon" aria-hidden="true">🖼️</span><strong>鱼缸背景</strong><small>购买房间和水景背景</small></button>
     <button type="button" data-shop-target="special"><span class="shop-menu-icon" aria-hidden="true">✨</span><strong>特殊道具</strong><small id="shopSpecialSummary">神秘道具 · 抽奖获得</small></button>
    </div>
   </div>
@@ -588,7 +592,11 @@ canvas{touch-action:none}
   <div class="shop-view hidden" data-shop-view="tackle-gain" aria-hidden="true" inert><p class="ticket-note">配件在收线时消耗。中级配件每周限购15件，同类配件只能装备一种。</p><div id="shopItems-gain" class="shop-list"></div></div>
   <div class="shop-view hidden" data-shop-view="tickets" aria-hidden="true" inert><p class="ticket-note">永久解锁指定水域的传说鱼。兑换将消耗鱼缸里的对应鱼和金币。</p><div id="shopTickets" class="shop-list"></div></div>
   <div class="shop-view hidden" data-shop-view="special" aria-hidden="true" inert><p class="ticket-note">特殊道具仅可通过抽奖获得，获得后可在钓鱼界面选择使用。</p><div id="shopSpecial" class="shop-list"></div></div>
-  <div class="shop-view hidden" data-shop-view="daily" aria-hidden="true" inert><p class="ticket-note">每日当地时间0点重置。仅正式钓鱼计入，完成后领取金币，逾期未领取的奖励不保留。</p><div id="dailyTasks" class="shop-list"></div></div>
+  <div class="shop-view hidden" data-shop-view="decor" aria-hidden="true" inert><p class="ticket-note">背景购买一次即可永久拥有。</p><div class="shop-menu"><button type="button" data-shop-target="decor-room"><span class="shop-menu-icon" aria-hidden="true">🏠</span><strong>房间背景</strong><small>鱼缸外部环境</small></button><button type="button" data-shop-target="decor-water"><span class="shop-menu-icon" aria-hidden="true">🌊</span><strong>水景背景</strong><small>鱼缸内部装饰</small></button></div></div>
+<div class="shop-view hidden" data-shop-view="decor-room" aria-hidden="true" inert><div id="decorRoomItems" class="shop-list"></div></div>
+<div class="shop-view hidden" data-shop-view="decor-water" aria-hidden="true" inert><div id="decorWaterItems" class="shop-list"></div></div>
+<div class="shop-view hidden" data-shop-view="decor-owned" aria-hidden="true" inert><p class="ticket-note">随时免费切换已拥有的背景。</p><div id="decorOwnedItems" class="shop-list"></div></div>
+<div class="shop-view hidden" data-shop-view="daily" aria-hidden="true" inert><p class="ticket-note">每日当地时间0点重置。仅正式钓鱼计入，完成后领取金币，逾期未领取的奖励不保留。</p><div id="dailyTasks" class="shop-list"></div></div>
  </div>
  <p id="shopFeedback" role="status" aria-live="polite"></p>
 </div>
@@ -946,6 +954,37 @@ function takeTackleUse(st,items){
  return active;
 }
 normalizeWallet(state,tackleItems);
+
+const aquariumBackgrounds=[
+ {id:'cabin',type:'room',name:'温馨木屋',price:0,desc:'木地板和宁静的窗景。'},
+ {id:'garden',type:'room',name:'日式庭院',price:500,desc:'暖色木墙、樱花与庭院。',colors:{'#415a56':'#a28e79','#49635d':'#b39d86','#4a625c':'#b6a18c','#2c4544':'#67584a','#64796a':'#d2b89a','#729caa':'#efc6ca','#5f8579':'#9cae81','#476f65':'#768c68','#6f5f50':'#937458'},art:'<path d="M6 25H98V32H6ZM26 32H32V50H26ZM56 32H62V44H56Z" fill="#765347"/><path d="M10 24H23V17H38V26H53V15H71V25H91V36H75V43H54V35H36V42H18V33H10Z" fill="#dc91a4"/><path d="M305 22H310V28H305ZM332 41H338V46H332ZM18 163H24V169H18Z" fill="#edb0bd"/>'},
+ {id:'seaside',type:'room',name:'海景房',price:1200,desc:'清爽的海蓝墙面与远处的海浪。',colors:{'#415a56':'#537f91','#49635d':'#6592a0','#4a625c':'#608b9b','#2c4544':'#345b70','#64796a':'#a8c6c9','#729caa':'#acdbe7','#5f8579':'#488fb1','#476f65':'#3182a0','#6f5f50':'#b39c79','#78654d':'#b99a73'},art:'<path d="M23 95H43V98H23ZM48 105H69V108H48ZM24 113H38V116H24Z" fill="#d7f3ed"/><path d="M306 116H325V119H306ZM312 111H319V124H312Z" fill="#e5d5ae"/>'},
+ {id:'stars',type:'room',name:'星空房间',price:2500,desc:'夜色、月亮与星光。',colors:{'#415a56':'#29354e','#49635d':'#353d5a','#4a625c':'#35445c','#2c4544':'#1a2338','#64796a':'#596783','#729caa':'#1c3156','#5f8579':'#293b62','#476f65':'#25304e','#6f5f50':'#4b465a','#78654d':'#5b526b'},art:'<path d="M29 48H47V53H39V65H29Z" fill="#f6e5ad"/><path d="M57 52H60V55H57ZM63 72H66V75H63ZM17 167H20V170H17ZM335 155H339V159H335ZM105 33H109V37H105ZM257 29H260V32H257Z" fill="#e6e4cb"/>'},
+ {id:'cyber',type:'room',name:'赛博朋克',price:5000,desc:'霓虹灯与未来城市的夜景。',colors:{'#415a56':'#322b49','#49635d':'#413453','#4a625c':'#453453','#2c4544':'#1b2033','#64796a':'#ad579a','#729caa':'#292747','#5f8579':'#56345d','#476f65':'#3f3460','#6f5f50':'#3d394d','#78654d':'#45405b'},art:'<path d="M12 20H88V24H12ZM272 25H348V29H272Z" fill="#e26da7"/><path d="M9 145H14V260H9ZM346 145H351V260H346Z" fill="#64d6df"/><path d="M24 89H32V67H38V89H48V61H54V89H64V74H70V117H24Z" fill="#4a4973"/><path d="M33 75H36V79H33ZM50 67H53V71H50ZM62 81H66V85H62Z" fill="#ed7dbe"/>'},
+ {id:'blue',type:'water',name:'经典蓝水',price:0,desc:'熟悉的蓝色水域与水草。',water:'#286a88',floor:'#56796c',plants:'#6aca85'},
+ {id:'forest',type:'water',name:'水草森林',price:400,desc:'层层水草与翠绿的水色。',water:'#2b675c',floor:'#4c6045',plants:'#8ac76d'},
+ {id:'coral',type:'water',name:'海底珊瑚',price:1200,desc:'暖色沙床与多彩珊瑚。',water:'#326c91',floor:'#ae9270',plants:'#e49c9d'},
+ {id:'deep',type:'water',name:'深海夜色',price:2500,desc:'深蓝水域中闪烁的微光。',water:'#1d315b',floor:'#39435e',plants:'#7b8fbd'}
+];
+const defaultTankDecor={room:'cabin',water:'blue'};
+const currentDecorTank='main';
+function normalizeDecor(st){
+ const ids=new Set(aquariumBackgrounds.map(b=>b.id));
+ st.ownedBackgrounds=[...new Set(['cabin','blue',...(Array.isArray(st.ownedBackgrounds)?st.ownedBackgrounds.filter(id=>ids.has(id)):[])])];
+ const old=st.tankDecor&&typeof st.tankDecor==='object'&&!Array.isArray(st.tankDecor)?st.tankDecor:{};
+ const result={};
+ for(const id of new Set(['main',...fishingLocations.filter(l=>l.id!=='test').map(l=>l.id)])){
+  const prior=old[id]||{};result[id]={};
+  for(const type of ['room','water'])result[id][type]=aquariumBackgrounds.some(b=>b.id===prior[type]&&b.type===type&&st.ownedBackgrounds.includes(b.id))?prior[type]:defaultTankDecor[type];
+ }
+ st.tankDecor=result;
+}
+function activeDecor(type){return aquariumBackgrounds.find(b=>b.id===state.tankDecor[currentDecorTank][type])||aquariumBackgrounds.find(b=>b.id===defaultTankDecor[type]);}
+const baseRoomMarkup=$('tankRoom').querySelector('svg').innerHTML;
+function roomMarkup(b){return baseRoomMarkup.replace(/#[0-9a-f]{6}/gi,c=>b.colors?.[c.toLowerCase()]||c)+(b.art||'');}
+function applyRoomDecor(){$('tankRoom').querySelector('svg').innerHTML=roomMarkup(activeDecor('room'));}
+normalizeDecor(state);applyRoomDecor();
+
 // One-time automatic local development grant. Remove this hook before public release.
 function applyDevCoinGrant(st,token){
  if(token!=='fish-test-126-8f3c2a7d'||st.devCoinGrant126===true)return false;
@@ -1085,19 +1124,27 @@ $('fishName').addEventListener('input',e=>{const f=state.fish.find(x=>x.id===sel
 function addFood(x,y){if(food.length>40){showToast('还有鱼粮没吃完');return;}food.push({x:clamp(px(x),2,logicalW-2),y:clamp(px(y),2,Math.floor(logicalH*.8)),age:0});}
 function feedAt(x,y){tickState();for(let i=0;i<5;i++)addFood(x+rand(-5,5),y+rand(-3,3));save();showToast('投喂成功');}
 function pixelRect(x,y,w,h,c){ctx.fillStyle=c;ctx.fillRect(px(x),px(y),px(w),px(h));}
-function drawBackground(t){
-  pixelRect(0,0,logicalW,logicalH,'#286a88');
-  for(let y=0;y<logicalH;y+=8){pixelRect(0,y,logicalW,4,'rgba(255,255,255,0.04)');}
-  for(let i=0;i<5;i++){const x=px((i*31+(Math.sin(t*.4+i)*3))+3);pixelRect(x,0,8,logicalH-24,'rgba(225,255,245,0.08)');}
-  pixelRect(0,logicalH-18,logicalW,18,'#56796c');
-  for(let i=0;i<10;i++){
-    const bx=8+i*14+(i%2?3:0),h=12+(i%3)*7,sway=Math.round(Math.sin(t*1.4+i)*2);
-    pixelRect(bx,logicalH-8-h,2,h,'#6aca85');
-    pixelRect(bx+sway,logicalH-10-h,2,5,'#6aca85');
-    pixelRect(bx+2-sway,logicalH-14-h,2,5,'#6aca85');
+
+function paintWaterBackground(c,w,h,t,b){
+ const rect=(x,y,ww,hh,color)=>{c.fillStyle=color;c.fillRect(Math.round(x),Math.round(y),Math.round(ww),Math.round(hh));};
+ rect(0,0,w,h,b.water);
+ for(let y=0;y<h;y+=8)rect(0,y,w,4,'rgba(255,255,255,0.04)');
+ for(let i=0;i<5;i++){const x=i*w/5+Math.sin(t*.4+i)*3+3;rect(x,0,8,h-24,'rgba(225,255,245,0.08)');}
+ rect(0,h-18,w,18,b.floor);
+ for(let i=0;i<10;i++){
+  const x=8+i*(w-12)/10+(i%2?3:0),height=12+(i%3)*7,sway=Math.round(Math.sin(t*1.4+i)*2);
+  if(b.id==='coral'){
+   const color=['#e49c9d','#c67ea0','#e8bd83'][i%3];rect(x,h-8-height,3,height,color);rect(x-4,h-5-height,5,3,color);rect(x-4,h-11-height,2,7,color);rect(x+2,h-13-height,5,3,color);rect(x+5,h-18-height,2,7,color);
+  }else if(b.id==='forest'){
+   for(let j=0;j<3;j++){const xx=x+j*3-3,hh=height+j*8;rect(xx,h-8-hh,2,hh,b.plants);rect(xx-3,h-5-hh,5,3,'#528f60');rect(xx+1,h-12-hh,4,4,'#9bd28c');}
+  }else{
+   rect(x,h-8-height,2,height,b.plants);rect(x+sway,h-10-height,2,5,b.plants);rect(x+2-sway,h-14-height,2,5,b.plants);
+   if(b.id==='deep'){rect(x+1,h-15-height,2,2,'#a8e3e8');rect((i*23+11)%w,12+(i*31)%Math.max(1,h-40),1,1,'#88aacb');}
   }
-  for(let i=0;i<12;i++)pixelRect(4+i*12,logicalH-4-(i%2),4+(i%3),2,(i%2?'#87928a':'#b7ba98'));
+ }
+ for(let i=0;i<12;i++)rect(4+i*(w-6)/12,h-4-i%2,4+i%3,2,i%2?'#87928a':'#b7ba98');
 }
+function drawBackground(t){paintWaterBackground(ctx,logicalW,logicalH,t,activeDecor('water'));}
 function drawBubble(b){pixelRect(b.x,b.y,2,2,'#d7f5ff');pixelRect(b.x+1,b.y+1,1,1,'#9bd1eb');}
 function drawFood(p){pixelRect(p.x,p.y,2,2,'#e2bf6a');pixelRect(p.x+1,p.y,1,1,'#b8883b');}
 
@@ -1420,11 +1467,45 @@ function renderDailyTasks(){
   const row=document.createElement('div');row.className='shop-buttons';const b=document.createElement('button');b.type='button';b.className='primary';b.textContent=done?'已领取':'领取 '+coinLabel(t.reward);b.disabled=done||count<t.target;b.onclick=()=>{if(claimDaily(state,t.id)){save();renderShop();$('shopFeedback').textContent='已领取任务奖励 '+coinLabel(t.reward);}else renderDailyTasks();};row.appendChild(b);card.append(track,row);
  }
 }
+
+function renderBackgroundShop(root,ownedOnly=false,type=null){
+ root.replaceChildren();
+ for(const kind of ['room','water']){
+  if(type&&type!==kind)continue;
+  const heading=document.createElement('h2');heading.className='shop-section-title';heading.textContent=kind==='room'?'房间背景':'水景背景';root.appendChild(heading);
+  for(const b of aquariumBackgrounds.filter(b=>b.type===kind&&(!ownedOnly||state.ownedBackgrounds.includes(b.id)))){
+   const owned=state.ownedBackgrounds.includes(b.id),active=activeDecor(kind).id===b.id;
+   const card=shopCard(root,b.name,b.desc,active?'使用中':owned?'已拥有 · 永久使用':coinLabel(b.price)+' · 永久拥有');
+   const preview=document.createElement('div');preview.className='decor-preview';
+   if(kind==='room'){
+    const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox','0 0 360 500');svg.setAttribute('preserveAspectRatio','xMidYMid meet');svg.innerHTML=roomMarkup(b);preview.appendChild(svg);
+   }else{
+    const cv=document.createElement('canvas');cv.width=180;cv.height=104;paintWaterBackground(cv.getContext('2d'),180,104,0,b);preview.appendChild(cv);
+   }
+   card.prepend(preview);
+   const row=document.createElement('div');row.className='shop-buttons';
+   const button=document.createElement('button');button.type='button';button.className='primary';
+   button.textContent=active?'使用中':owned?'使用':'购买 '+coinLabel(b.price);button.disabled=active||(!owned&&state.coins<b.price);
+   button.onclick=()=>{
+    if(!state.ownedBackgrounds.includes(b.id)){
+     if(ownedOnly||state.coins<b.price)return;
+     state.coins-=b.price;state.ownedBackgrounds.push(b.id);save();renderShop();$('shopFeedback').textContent='已购买 '+b.name+'，可随时使用。';return;
+    }
+    state.tankDecor[currentDecorTank][kind]=b.id;applyRoomDecor();save();renderShop();$('shopFeedback').textContent='已使用 '+b.name;
+   };
+   row.appendChild(button);card.appendChild(row);
+  }
+ }
+}
+
 function renderShop(){
  refreshEconomy(state);
  $('shopTicketSummary').textContent='已解锁 '+state.legendUnlocked.length+' / '+legendTickets.length;
  const specialCount=specialItems.reduce((n,i)=>n+safeStock(state.specialStock[i.id]),0);$('shopSpecialSummary').textContent=specialCount?'已拥有 '+specialCount+' 件':'神秘道具 · 抽奖获得';
  if(shopView==='daily')renderDailyTasks();
+ if(shopView==='decor-room')renderBackgroundShop($('decorRoomItems'),false,'room');
+ if(shopView==='decor-water')renderBackgroundShop($('decorWaterItems'),false,'water');
+ if(shopView==='decor-owned')renderBackgroundShop($('decorOwnedItems'),true);
  if(shopView==='lottery'){renderLottery();renderLotteryOdds();}
  if(shopView==='tickets')renderLegendTickets();
  $('shopCoins').textContent='余额 '+coinLabel(state.coins);
@@ -1460,18 +1541,19 @@ function renderShop(){
   row.append(buy,equip);card.appendChild(row);root.appendChild(card);
  }
 }
-const shopTitles={menu:'渔具商店',lottery:'幸运抽奖机',rods:'鱼竿商店',tackle:'钓鱼配件','tackle-bar':'稳定器','tackle-loss':'防脱浮漂','tackle-gain':'快速收线轮',tickets:'传说鱼门票',special:'特殊道具',daily:'每日任务'};
+const shopTitles={menu:'渔具商店',lottery:'幸运抽奖机',rods:'鱼竿商店',tackle:'钓鱼配件','tackle-bar':'稳定器','tackle-loss':'防脱浮漂','tackle-gain':'快速收线轮',tickets:'传说鱼门票',special:'特殊道具',decor:'鱼缸背景','decor-room':'房间背景','decor-water':'水景背景','decor-owned':'我的背景',daily:'每日任务'};
 let shopView='menu';
 function setShopView(view){
  if(!Object.prototype.hasOwnProperty.call(shopTitles,view))return;
- shopView=view;$('shopTitle').textContent=shopTitles[view];$('shopBack').textContent=view==='menu'||view==='daily'?'返回鱼缸':view.startsWith('tackle-')?'返回配件':'返回商店';
+ shopView=view;$('shopTitle').textContent=shopTitles[view];$('shopBack').textContent=view==='menu'||view==='daily'||view==='decor-owned'?'返回鱼缸':view.startsWith('tackle-')?'返回配件':view.startsWith('decor-')?'返回背景':'返回商店';
  for(const panel of $('shopScroll').querySelectorAll('[data-shop-view]')){const active=panel.dataset.shopView===view;panel.classList.toggle('hidden',!active);panel.setAttribute('aria-hidden',String(!active));panel.inert=!active;}
  $('shopFeedback').textContent='';$('shopScroll').scrollTop=0;
 }
 function openShopView(view){setShopView(view);showFishingScreen('shop');}
 for(const button of $('shopScroll').querySelectorAll('[data-shop-target]'))button.onclick=()=>{setShopView(button.dataset.shopTarget);renderShop();$('shopBack').focus({preventScroll:true});};
 $('shopOpen').onclick=()=>openShopView('menu');
-$('shopBack').onclick=()=>{if(shopView==='menu'||shopView==='daily'){showFishingScreen('tank');return;}setShopView(shopView.startsWith('tackle-')?'tackle':'menu');renderShop();$('shopBack').focus({preventScroll:true});};
+ $('tankDecorOpen').onclick=()=>openShopView('decor-owned');
+$('shopBack').onclick=()=>{if(shopView==='menu'||shopView==='daily'||shopView==='decor-owned'){showFishingScreen('tank');return;}setShopView(shopView.startsWith('tackle-')?'tackle':shopView.startsWith('decor-')?'decor':'menu');renderShop();$('shopBack').focus({preventScroll:true});};
 
 
 function setRod(id){
