@@ -806,7 +806,7 @@ const lotteryPools=[
 // Add the one-time entry ticket using one percentage point from the empty result.
 function currentLotteryPools(st){
  if(st.legendUnlocked.includes(starterLegendTicket))return lotteryPools;
- return lotteryPools.map(p=>p.id==='normal'?{...p,weight:p.weight+starterTicketWeight,items:[...p.items,{kind:'ticket',id:starterLegendTicket,weight:starterTicketWeight}]}:p.id==='none'?{...p,weight:p.weight-starterTicketWeight}:p);
+ return lotteryPools.map(p=>p.id==='rare'?{...p,weight:p.weight+starterTicketWeight,items:[...p.items.map(i=>({...i,weight:i.weight*p.weight/p.items.reduce((n,x)=>n+x.weight,0)})),{kind:'ticket',id:starterLegendTicket,weight:starterTicketWeight}]}:p.id==='none'?{...p,weight:p.weight-starterTicketWeight}:p);
 }
 function saleValue(sp){return economy.fishPrices[fishDifficultyLevel(sp)-1];}
 function safeStock(v){return Number.isSafeInteger(v)&&v>=0?v:0;}
@@ -853,7 +853,7 @@ function playLottery(){
  if(eligible&&state.starterTicketDraws>=starterTicketPity&&!state.legendUnlocked.includes(starterLegendTicket)){
   const ticketReward=grantPrize({kind:'ticket',id:starterLegendTicket});
   reward=reward==='谢谢惠顾'?ticketReward:reward+'；'+ticketReward;
-  if(pool.id==='none')pool={name:'普通'};
+  if(pool.id==='none')pool={name:'稀有'};
  }
  return {price,rerolls,reward,pool:pool.name};
 }
