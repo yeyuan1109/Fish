@@ -319,7 +319,7 @@ canvas{touch-action:none}
 .shop-buttons{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:10px}.shop-buttons button{padding:9px 4px}
 .shop-buttons button:disabled{opacity:.48;cursor:default;transform:none}
 #shopFeedback{min-height:16px;margin:12px 0 0;font-size:12px;color:#fff0bd}
-.shop-section-title{font-size:16px;color:#fff6c8;margin:18px 0 10px}.lottery-stats{display:flex;justify-content:space-between;gap:6px;flex-wrap:wrap;margin-top:8px;color:#fff0bd}#lotteryResult{min-height:18px;font-weight:bold;color:#fff0bd}#lotteryOdds{font-size:12px;line-height:1.7;color:#e2e4ce}#lotteryOdds p{margin:8px 0}#lotteryPanel summary{font-size:12px;color:#fff0bd;cursor:pointer}#lotteryDraw:disabled{opacity:.5}#specialChoices label{display:flex;align-items:center;gap:6px;margin:7px 0;font-size:12px;color:#fff6c8}#specialChoices input{width:20px;height:20px;accent-color:#d9b458}#river .river-controls.busy #specialField,#river .river-controls.crabpot #specialField{display:none}
+.shop-section-title{font-size:16px;color:#fff6c8;margin:18px 0 10px}.ticket-note{font-size:12px;color:#d4e4d7;line-height:1.5}.ticket-materials{display:flex;flex-wrap:wrap;gap:4px;margin:8px 0}.ticket-materials span{font-size:11px;padding:4px 6px;border:1px solid #789fa9;background:#183948;color:#e0a79a}.ticket-materials span.ready{color:#b6dfa4;border-color:#8bc8a1}.ticket-done{color:#b6dfa4}.lottery-stats{display:flex;justify-content:space-between;gap:6px;flex-wrap:wrap;margin-top:8px;color:#fff0bd}#lotteryResult{min-height:18px;font-weight:bold;color:#fff0bd}#lotteryOdds{font-size:12px;line-height:1.7;color:#e2e4ce}#lotteryOdds p{margin:8px 0}#lotteryPanel summary{font-size:12px;color:#fff0bd;cursor:pointer}#lotteryDraw:disabled{opacity:.5}#specialChoices label{display:flex;align-items:center;gap:6px;margin:7px 0;font-size:12px;color:#fff6c8}#specialChoices input{width:20px;height:20px;accent-color:#d9b458}#river .river-controls.busy #specialField,#river .river-controls.crabpot #specialField{display:none}
 .tackle-slots{margin:0;padding:0;border:0;min-width:0;display:grid;gap:8px}.tackle-slots legend{padding:0;margin-bottom:6px;color:#fff6c8;font-size:13px;font-weight:bold}.tackle-slot select{width:100%;font:inherit;font-size:16px;padding:8px;color:#fff6c8;background:#264453;border:3px solid #6d92a0;border-radius:0;min-height:42px}.tackle-slots:disabled{opacity:.55}#reelTackle{text-align:center;line-height:1.3;overflow-wrap:anywhere;flex:none}
 #tackleField{margin-bottom:10px}#tackleField label{display:block;color:#b5d3d0;font-size:11px;margin-bottom:5px}
 #river .river-controls.busy #tackleField,#river .river-controls.crabpot #tackleField{display:none}
@@ -544,6 +544,7 @@ canvas{touch-action:none}
   <div class="shop-banner" id="lotteryPanel"><strong>幸运抽奖机</strong><p>每小时整点重置 · 每次付费递增 300 G · 免费重抽不递增</p><div class="lottery-stats"><small id="lotteryCount"></small><small id="lotteryReset"></small></div><button class="primary" type="button" id="lotteryDraw" style="width:100%;margin-top:10px"></button><p id="lotteryResult" role="status" aria-live="polite"></p><details><summary>查看所有奖池与概率</summary><div id="lotteryOdds"></div></details></div>
   <h2 class="shop-section-title">鱼竿</h2><div id="shopRods" class="shop-list"></div>
   <h2 class="shop-section-title">钓鱼配件</h2><div id="shopItems" class="shop-list"></div>
+  <h2 class="shop-section-title">传说鱼门票</h2><p class="ticket-note">永久解锁指定水域的传说鱼。兑换将消耗鱼缸里的对应鱼和金币；二代需要先解锁初代。</p><div id="shopTickets" class="shop-list"></div>
   <h2 class="shop-section-title">特殊道具库存</h2><div id="shopSpecial" class="shop-list"></div>
   <p id="shopFeedback" role="status" aria-live="polite"></p>
  </div>
@@ -658,10 +659,10 @@ const species=[
 {"id":"spook_fish","name":"幽灵鱼","min":0.18,"max":0.45,"c":"#d4edf7","accent":"#f9ffff","shape":"slim","rarity":69,"habitats":["submarine"]},
 {"id":"blobfish","name":"水滴鱼","min":0.2,"max":0.45,"c":"#dcafbd","accent":"#fff2f6","shape":"puffer","rarity":67,"habitats":["submarine"]},
 {"id":"mutant_carp","name":"变异鲤鱼","min":0.45,"max":1.2,"c":"#7b8c42","accent":"#e3f07b","shape":"carp","rarity":97,"habitats":["sewer","legendary"]},
-{"id":"glacierfish","name":"冰川鱼","min":0.28,"max":0.85,"c":"#a8d7f5","accent":"#f7feff","shape":"trout","rarity":97,"habitats":["river","legendary"]},
+{"id":"glacierfish","name":"冰川鱼","min":0.28,"max":0.85,"c":"#a8d7f5","accent":"#f7feff","shape":"trout","rarity":97,"habitats":["mine","legendary"]},
 {"id":"ms_angler","name":"安康女士","min":0.26,"max":0.75,"c":"#9b845e","accent":"#f0d8aa","shape":"catfish","rarity":86,"habitats":["river","legendary2"]},
 {"id":"son_of_crimsonfish","name":"绯红子嗣","min":0.26,"max":0.8,"c":"#df5d52","accent":"#ffe4e0","shape":"long","rarity":90,"habitats":["ocean","legendary2"]},
-{"id":"glacierfish_jr","name":"冰川鱼幼体","min":0.18,"max":0.52,"c":"#9ecdf1","accent":"#f4fdff","shape":"trout","rarity":89,"habitats":["river","legendary2"]},
+{"id":"glacierfish_jr","name":"冰川鱼幼体","min":0.18,"max":0.52,"c":"#9ecdf1","accent":"#f4fdff","shape":"trout","rarity":89,"habitats":["mine","legendary2"]},
 {"id":"legend_ii","name":"传说鱼二代","min":0.35,"max":0.95,"c":"#7da36b","accent":"#fff08a","shape":"long","rarity":94,"habitats":["lake","legendary2"]},
 {"id":"radioactive_carp","name":"放射性鲤鱼","min":0.35,"max":1,"c":"#6ebc62","accent":"#d8ff7f","shape":"carp","rarity":92,"habitats":["sewer","legendary2"]},
 {"id":"goby","name":"虾虎鱼","min":0.08,"max":0.25,"c":"#c59e55","accent":"#fff0b9","shape":"slim","rarity":55,"habitats":["river","woods","mine","desert","sewer"]},
@@ -690,7 +691,25 @@ const starterSpecies=species.slice(0,12);
 const fishingLocations=[{"id":"river","name":"河边","icon":"🌿","desc":"清澈的河水，适合寻找各种淡水鱼。","group":"natural","palette":["#a8d5d5","#f8e9b4","#e4eee0","#779f8a","#4f8274","#2e7790","#3f8da0","#a5a478","#6e9c63"]},{"id":"lake","name":"山间湖泊","icon":"⛰️","desc":"群山环绕的深水湖，有机会遇到大型淡水鱼。","group":"natural","palette":["#a4c7da","#f8e9b4","#dfe9e9","#667f96","#426b7c","#376b95","#518db1","#a5a478","#698b66"]},{"id":"pond","name":"小池塘","icon":"🍃","desc":"宁静的池塘，水草与浅水鱼相伴。","group":"natural","palette":["#bfd7c2","#f6e7a8","#e5ebd6","#8aa57d","#638667","#4c8378","#74a694","#a5a478","#7d9f65"]},{"id":"ocean","name":"海边","icon":"🌊","desc":"开阔的海洋，海鱼和远洋生物在这里出现。","group":"natural","palette":["#a3d5e8","#fbe4aa","#e3f1f5","#a2c8cf","#6ca3b7","#286a9b","#4386b5","#d4b87e","#e5c991"]},{"id":"woods","name":"秘密森林","icon":"🌲","desc":"树荫遮住水面，藏着森林独有的鱼。","group":"adventure","palette":["#9ab9a0","#e8e3a4","#c9dfc5","#466d4d","#355a41","#39766b","#559688","#808660","#47744c"]},{"id":"mine","name":"矿洞","icon":"💎","desc":"幽暗矿洞中的地下水域，能遇到奇特的矿洞鱼。","group":"adventure","palette":["#343b50","#a8d9e0","#59667c","#4e5268","#35394c","#345b7a","#507e9d","#777582","#52576a"]},{"id":"desert","name":"沙漠绿洲","icon":"🌵","desc":"沙漠中的一池清水，孕育着少见的耐热鱼。","group":"adventure","palette":["#eac99e","#fff0ad","#f1dfb7","#c3a06d","#a88855","#499092","#71b4ac","#c6a56b","#d7b87c"]},{"id":"swamp","name":"沼泽","icon":"🍂","desc":"幽深的湿地里潜伏着不寻常的鱼。","group":"adventure","palette":["#88977b","#d2c792","#a6b19a","#4f6652","#394c3b","#47675a","#65816b","#80745c","#5d704e"]},{"id":"sewer","name":"下水道","icon":"🧪","desc":"阴暗的地下水渠中也有生命。","group":"adventure","palette":["#48504c","#bfd18d","#6b7562","#515b52","#303f36","#4f7160","#6a9172","#777e6e","#4b6050"]},{"id":"bug_lair","name":"虫穴水域","icon":"🍄","desc":"幽静的地下水域，有独特的鱼类。","group":"adventure","palette":["#656075","#e3c6d5","#8d7d98","#51495c","#3e3d50","#486b77","#67929b","#8a7c89","#69627b"]},{"id":"island","name":"热带岛屿","icon":"🏝️","desc":"温暖的岛屿周围聚集着热带水生生物。","group":"adventure","palette":["#91d6db","#fff0a7","#e7f5e7","#70ad88","#3d9878","#2e9b9d","#63c0b7","#dfc289","#c6d493"]},{"id":"submarine","name":"夜市潜水艇","icon":"🌙","desc":"潜入深海，寻找夜市专属的神秘生物。","group":"adventure","palette":["#172941","#e1e8bc","#445675","#273c58","#1a2c46","#214c76","#376c9c","#65778c","#435c75"]},{"id":"crabpot","name":"蟹笼区","icon":"🦀","desc":"收取蟹笼，获得虾、蟹和贝类，不需要鱼竿。每10分钟可收取一次。","group":"special","palette":["#b6d8c9","#fff1bf","#e4eee0","#799c83","#557e6a","#367f87","#66aaa6","#baaa83","#8ea17a"]},{"id":"test","name":"测试地图","icon":"","desc":"训练水域：可自由选择五档难度，必定遇到对应测试鱼。练习鱼获不计入正式收藏。","group":"test","palette":["#8f9bbb","#f8dca0","#c9cedd","#6b6e95","#4d536e","#375c82","#6389af","#a29b85","#7b8d80"]}];
 function isLegendary(sp){return sp.habitats.includes('legendary')||sp.habitats.includes('legendary2');}
 const legendarySpecies=species.filter(isLegendary);
-const legendaryWaters=fishingLocations.filter(loc=>loc.id!=='crabpot'&&loc.id!=='test').map(loc=>loc.id);
+const legendaryPairs=[
+ {location:'lake',first:'legend',second:'legend_ii'},
+ {location:'river',first:'angler',second:'ms_angler'},
+ {location:'ocean',first:'crimsonfish',second:'son_of_crimsonfish'},
+ {location:'sewer',first:'mutant_carp',second:'radioactive_carp'},
+ {location:'mine',first:'glacierfish',second:'glacierfish_jr'}
+];
+const legendTickets=legendaryPairs.flatMap(p=>[{id:p.first,location:p.location,price:1000},{id:p.second,location:p.location,price:5000,requires:p.first}]);
+function legendaryTicket(id){return legendTickets.find(t=>t.id===id);}
+function unlockedLegends(locationId,st=state){return legendarySpecies.filter(sp=>legendaryTicket(sp.id)?.location===locationId&&st.legendUnlocked.includes(sp.id));}
+function ticketRequirements(ticket){return ticket.requires?[ticket.requires]:poolFor(ticket.location).filter(sp=>fishDifficultyLevel(sp)<=4).map(sp=>sp.id);}
+function ticketMaterials(st,ticket){const ids=ticketRequirements(ticket);return ids.map(id=>({id,fish:st.fish.find(f=>f.species===id)}));}
+function canBuyTicket(st,ticket){return !!ticket&&!st.legendUnlocked.includes(ticket.id)&&(!ticket.requires||st.legendUnlocked.includes(ticket.requires))&&st.coins>=ticket.price&&ticketMaterials(st,ticket).every(m=>m.fish);}
+function buyLegendTicket(st,ticket){
+ if(!canBuyTicket(st,ticket))return false;
+ const used=new Set(ticketMaterials(st,ticket).map(m=>m.fish.id));
+ st.fish=st.fish.filter(f=>!used.has(f.id));st.coins-=ticket.price;st.legendUnlocked.push(ticket.id);return true;
+}
+function legendLocationStatus(locationId){const all=legendTickets.filter(t=>t.location===locationId);return all.length?'传说鱼解锁 '+unlockedLegends(locationId).length+'/'+all.length:'无传说鱼';}
 // Static ordinary fish pool; legendary encounters are selected separately.
 function poolFor(locationId){
  if(!fishingLocations.some(loc=>loc.id===locationId))return [];
@@ -699,7 +718,7 @@ function poolFor(locationId){
 function localDayKey(date){
  return date.getFullYear()+'-'+String(date.getMonth()+1).padStart(2,'0')+'-'+String(date.getDate()).padStart(2,'0');
 }
-// Legendary encounters are independent of map and local hour; per-cast chance is set by rod.
+// Each unlocked legendary species has its own per-cast chance on its fixed map.
 const legendaryEncounterRates=[1/300,1/300,1/300,0.01,0.02];
 function legendaryEncounterRate(rod){return legendaryEncounterRates[(rod?.level||1)-1]||legendaryEncounterRates[0];}
 
@@ -727,7 +746,7 @@ function riverWeights(pool,rod){
 function pickLocationSpecies(locationId,rod){
  // Practice and crab pots never trigger normal legendary encounters.
  if(locationId==='test')return species.find(sp=>sp.id===testDifficulty().id)||null;
- if(legendaryWaters.includes(locationId)&&Math.random()<legendaryEncounterRate(rod))return legendarySpecies[Math.floor(Math.random()*legendarySpecies.length)];
+ const legends=unlockedLegends(locationId);if(legends.length){const roll=Math.random(),rate=legendaryEncounterRate(rod);if(roll<rate*legends.length)return legends[Math.floor(roll/rate)];}
  const pool=poolFor(locationId);
  if(!pool.length)return null;
  const weights=locationId==='crabpot'?pool.map(sp=>1+(100-sp.rarity)/25):riverWeights(pool,rod);
@@ -775,7 +794,7 @@ function setTackleSlot(st,items,group,id){
  return true;
 }
 const economy={fishPrices:[16,32,56,96,5000],rodPrices:{light:100,balanced:400},rodUses:{light:100,balanced:100,strong:1000,fine:10000},weeklyLimit:10,lotteryBase:300,crabCooldown:600000,staminaCap:300,staminaStep:360000};
-const specialItems=[{id:'legend_bait',name:'传说鱼饵',desc:'下次抛竿必定遇到随机传说鱼，仍需完成捕获。'},{id:'sure_hook',name:'必中鱼钩',desc:'下次抛竿必定成功，无需收线。'}];
+const specialItems=[{id:'legend_bait',name:'传说鱼饵',desc:'下次抛竿必定遇到当前地图已解锁的随机传说鱼，仍需完成捕获。'},{id:'sure_hook',name:'必中鱼钩',desc:'下次抛竿必定成功，无需收线。'}];
 const lotteryPools=[
  {id:'normal',name:'普通',weight:37,items:[{kind:'rod',id:'light',weight:12},{kind:'tackle',tier:20,weight:15},{kind:'coins',amount:50,weight:7},{kind:'coins',amount:150,weight:3}]},
  {id:'advanced',name:'高级',weight:9,items:[{kind:'rod',id:'balanced',weight:10},{kind:'tackle',tier:40,weight:7},{kind:'coins',amount:300,weight:1}]},
@@ -824,6 +843,7 @@ function playLottery(){
 }
 function normalizeWallet(st,items){
  st.coins=Number.isSafeInteger(st.coins)&&st.coins>=0?st.coins:100;
+ st.legendUnlocked=[...new Set((Array.isArray(st.legendUnlocked)?st.legendUnlocked:[]).filter(id=>legendTickets.some(t=>t.id===id)))];
  const old=st.tackle&&typeof st.tackle==='object'?st.tackle:{};
  st.tackle={};for(const item of items)st.tackle[item.id]=safeStock(old[item.id]);
  const priorRods=st.rodStock||{},priorSpecial=st.specialStock||{};st.rodStock={};st.specialStock={};for(const rod of rods)if(rod.level>1)st.rodStock[rod.id]=safeStock(priorRods[rod.id]);if(!st.rodDurabilityV2){st.rodStock.strong=Math.min(Number.MAX_SAFE_INTEGER,st.rodStock.strong*10);st.rodStock.fine=Math.min(Number.MAX_SAFE_INTEGER,st.rodStock.fine*100);st.rodDurabilityV2=true;}for(const item of specialItems)st.specialStock[item.id]=safeStock(priorSpecial[item.id]);st.armedSpecial=Array.isArray(st.armedSpecial)?specialItems.filter(i=>st.armedSpecial.includes(i.id)&&st.specialStock[i.id]>0).map(i=>i.id):[];st.crabNext=safeStock(st.crabNext);refreshEconomy(st);
@@ -890,7 +910,7 @@ function migrateFish(raw,index){const t=Date.now();
   f.meal=clamp(f.meal,0,mealNeeded(f.size));
   return f;
 }
-if(!Array.isArray(state.fish)||!state.fish.length){state.fish=Array.from({length:5},(_,i)=>createFish(undefined,now));}
+if(!Array.isArray(saved?.fish)){state.fish=Array.from({length:5},(_,i)=>createFish(undefined,now));}
 state.fish=state.fish.map(migrateFish);
 state.soldCount=Number.isSafeInteger(state.soldCount)&&state.soldCount>=0?state.soldCount:0;
 // A pending catch is separate from aquarium population and does not use capacity.
@@ -1176,7 +1196,7 @@ function renderRod(){
  renderSpecialChoices();renderStamina();
  const pct=v=>Math.round(v*100)+'%';
  const stats='相对顶级竿：捕获条 '+pct(selectedRod.bar)+' · 收线 '+pct(selectedRod.gain)+' · 进度流失 '+pct(selectedRod.loss);
- $('rodHint').textContent=stats+(selectedLocation.id==='test'?'。当前测试：'+testDifficulty().fish+' '+testDifficulty().score+'，练习不消耗配件耐久。':'。传说鱼上钩率 '+(legendaryEncounterRate(selectedRod)*100).toFixed(2)+'%；配件不改变上钩率。');
+ $('rodHint').textContent=stats+(selectedLocation.id==='test'?'。当前测试：'+testDifficulty().fish+' '+testDifficulty().score+'，练习不消耗配件耐久。':'。'+legendLocationStatus(selectedLocation.id)+' · 总上钩率 '+(unlockedLegends(selectedLocation.id).length*legendaryEncounterRate(selectedRod)*100).toFixed(2)+'%；配件不改变上钩率。');
  $('escapeRodHint').textContent=stats;
  renderTackleSelect();
 }
@@ -1225,7 +1245,7 @@ function renderSpecialChoices(){
  const show=selectedLocation.id!=='test'&&selectedLocation.id!=='crabpot'&&specialItems.some(i=>state.specialStock[i.id]>0);
  $('specialField').classList.toggle('hidden',!show);
  if(!show)return;
- for(const item of specialItems){if(!state.specialStock[item.id])continue;const label=document.createElement('label'),input=document.createElement('input');input.type='checkbox';input.checked=state.armedSpecial.includes(item.id);input.onchange=()=>{if(fishingSession)return;state.armedSpecial=state.armedSpecial.filter(id=>id!==item.id);if(input.checked)state.armedSpecial.push(item.id);save();};label.append(input,document.createTextNode(item.name+' · '+state.specialStock[item.id]+' 件'));root.appendChild(label);}
+ for(const item of specialItems){if(!state.specialStock[item.id])continue;const label=document.createElement('label'),input=document.createElement('input');input.type='checkbox';input.disabled=item.id==='legend_bait'&&!unlockedLegends(selectedLocation.id).length;input.checked=!input.disabled&&state.armedSpecial.includes(item.id);input.onchange=()=>{if(fishingSession||input.disabled)return;state.armedSpecial=state.armedSpecial.filter(id=>id!==item.id);if(input.checked)state.armedSpecial.push(item.id);save();};label.append(input,document.createTextNode(item.name+' · '+state.specialStock[item.id]+' 件'+(input.disabled?' · 本地图无已解锁传说鱼':'')));root.appendChild(label);}
 }
 function shopCard(root,title,desc,stock){
  const card=document.createElement('article');card.className='shop-item';const h=document.createElement('h3'),p=document.createElement('p'),small=document.createElement('small');h.textContent=title;p.textContent=desc;small.textContent=stock;card.append(h,p,small);root.appendChild(card);return card;
@@ -1235,8 +1255,21 @@ function renderLottery(){
 }
 $('lotteryDraw').onclick=()=>{const result=playLottery();if(!result){renderLottery();return;}save();renderShop();$('lotteryResult').textContent=(result.rerolls?'免费重抽 '+result.rerolls+' 次 · ':'')+result.pool+'：'+result.reward+'（支出 '+coinLabel(result.price)+'）';};
 const oddsRoot=$('lotteryOdds');for(const pool of lotteryPools){const line=document.createElement('p');line.textContent=pool.name+' · '+pool.weight+'%'+(pool.items?'：'+pool.items.map(p=>prizeName(p)+' '+Number((pool.weight*p.weight/pool.items.reduce((n,x)=>n+x.weight,0)).toFixed(4))+'%').join('；'):'');oddsRoot.appendChild(line);}
+function renderLegendTickets(){
+ const root=$('shopTickets');root.replaceChildren();
+ for(const ticket of legendTickets){
+  const sp=species.find(f=>f.id===ticket.id),loc=fishingLocations.find(l=>l.id===ticket.location),done=state.legendUnlocked.includes(ticket.id),materials=ticketMaterials(state,ticket),have=materials.filter(m=>m.fish).length;
+  const card=shopCard(root,sp.name+'门票',loc.name+' · '+(ticket.requires?'第二代':'初代')+' · '+coinLabel(ticket.price),done?'已永久解锁':'鱼缸材料 '+have+'/'+materials.length+(ticket.requires&&!state.legendUnlocked.includes(ticket.requires)?' · 需先解锁初代':''));
+  if(done){card.classList.add('ticket-done');continue;}
+  const list=document.createElement('div');list.className='ticket-materials';
+  for(const m of materials){const chip=document.createElement('span');chip.classList.toggle('ready',!!m.fish);chip.textContent=(m.fish?'✓ ':'缺 ')+species.find(f=>f.id===m.id).name;list.appendChild(chip);}
+  const row=document.createElement('div');row.className='shop-buttons';const buy=document.createElement('button');buy.type='button';buy.className='primary';buy.textContent='兑换 '+coinLabel(ticket.price);buy.disabled=!canBuyTicket(state,ticket);
+  buy.onclick=()=>{if(!canBuyTicket(state,ticket))return;if(!window.confirm('兑换'+sp.name+'门票？将永久消耗鱼缸中所需鱼各一条及 '+coinLabel(ticket.price)+'。'))return;if(!buyLegendTicket(state,ticket))return;rebuildDisplayFish();save();renderShop();$('shopFeedback').textContent='已永久解锁 '+sp.name+' · '+loc.name;};
+  row.appendChild(buy);card.append(list,row);
+ }
+}
 function renderShop(){
- refreshEconomy(state);renderLottery();
+ refreshEconomy(state);renderLottery();renderLegendTickets();
  $('shopCoins').textContent='余额 '+coinLabel(state.coins);
  const rr=$('shopRods');rr.replaceChildren();
  for(const rod of rods){const price=economy.rodPrices[rod.id];const card=shopCard(rr,'Lv.'+rod.level+' '+rod.name,rod.level===1?'永久免费':price?'每组'+economy.rodUses[rod.id]+'次 · 抛竿消耗1次':'抽奖获取 · 每组'+economy.rodUses[rod.id]+'次',rod.level===1?'无限次数':'剩余 '+state.rodStock[rod.id]+' 次');if(price){const row=document.createElement('div');row.className='shop-buttons';const b=document.createElement('button');b.type='button';b.className='primary';b.textContent='购买 '+coinLabel(price);b.disabled=state.coins<price;b.onclick=()=>{if(state.coins<price)return;state.coins-=price;addStock(state.rodStock,rod.id,economy.rodUses[rod.id]);save();renderShop();$('shopFeedback').textContent='已购买 '+rod.name+' ×'+economy.rodUses[rod.id]+'次';};row.appendChild(b);card.appendChild(row);}}
@@ -1293,7 +1326,7 @@ const landmarks={
 function renderLocation(){
  const loc=selectedLocation;
  $('locationTitle').textContent=loc.name+(loc.id==='crabpot'?' · 收笼':'钓鱼');
- $('locationCaption').textContent=loc.desc;
+ $('locationCaption').textContent=loc.desc+(legendTickets.some(t=>t.location===loc.id)?' · '+legendLocationStatus(loc.id):'');
  $('locationControls').classList.toggle('crabpot',loc.id==='crabpot');
  $('castRod').textContent=loc.id==='crabpot'?'收取蟹笼':'开始钓鱼';
  $('catchFeedback').classList.add('hidden');
@@ -1377,7 +1410,7 @@ function buildFishingMap(){
  }
  function syncSelection(){
    $('pixelCurrentName').textContent=selectedLocation.name;
-   $('pixelCurrentDesc').textContent=selectedLocation.desc;
+   $('pixelCurrentDesc').textContent=selectedLocation.desc+(legendTickets.some(t=>t.location===selectedLocation.id)?' · '+legendLocationStatus(selectedLocation.id):'');
    const pool=poolFor(selectedLocation.id);
    $('regionCurrentProgress').textContent=selectedLocation.id==='test'?'五档难度 · 必定上钩':'常规图鉴 '+pool.filter(sp=>discoveredSpecies.has(sp.id)).length+' / '+pool.length;
    $('pixelStart').textContent=selectedLocation.id==='test'?'进入测试地图':selectedLocation.id==='crabpot'?'前往蟹笼':'开始钓鱼';
@@ -1448,16 +1481,16 @@ function buildFishingMap(){
 }
 
 /* All entries are visible, regardless of whether the species has been discovered. */
-function catalogPlaces(sp){return fishingLocations.filter(loc=>poolFor(loc.id).some(f=>f.id===sp.id));}
+function catalogPlaces(sp){return fishingLocations.filter(loc=>isLegendary(sp)?legendaryTicket(sp.id)?.location===loc.id:poolFor(loc.id).some(f=>f.id===sp.id));}
 function catalogCategory(sp){
- if(isLegendary(sp))return '水生生物';
+ if(isLegendary(sp))return legendaryTicket(sp.id)?.requires?'第二代传说鱼':'初代传说鱼';
  if(sp.habitats.includes('crabpot'))return '蟹笼生物';
  if(sp.habitats.includes('submarine')&&catalogPlaces(sp).length===1)return '夜市水生生物';
  return '普通水生生物';
 }
 function catalogResults(query,location,level='all'){
  const q=String(query||'').trim().toLowerCase().replace(/[_\s-]/g,'');
- const allowed=location==='all'?null:new Set(poolFor(location).map(sp=>sp.id));
+ const allowed=location==='all'?null:new Set([...poolFor(location).map(sp=>sp.id),...legendTickets.filter(t=>t.location===location).map(t=>t.id)]);
  return species.filter(sp=>(!allowed||allowed.has(sp.id))&&(level==='all'||(level==='crabpot'?sp.habitats.includes('crabpot'):!sp.habitats.includes('crabpot')&&fishDifficultyLevel(sp)===Number(level)))&&(!q||(sp.name+sp.id).toLowerCase().replace(/[_\s-]/g,'').includes(q)));
 }
 let catalogSelected=null,catalogScroll=0,lastCatalogFrame=-1;
@@ -1493,7 +1526,7 @@ function openCatalogDetail(id){
  $('catalogLength').textContent=sp.min.toFixed(2)+'–'+sp.max.toFixed(2)+' 米';
  $('catalogDifficulty').textContent=sp.habitats.includes('crabpot')?'蟹笼收取 · 无需钓鱼':difficultyLabel(sp);
  const locs=$('catalogLocations');locs.replaceChildren();
- if(isLegendary(sp)){const chip=document.createElement('span');chip.textContent='所有正式钓鱼水域 · 不限时间';locs.appendChild(chip);}
+ if(isLegendary(sp)){const chip=document.createElement('span');const loc=catalogPlaces(sp)[0];chip.textContent=loc.name+' · '+(state.legendUnlocked.includes(sp.id)?'已解锁':'门票未解锁');locs.appendChild(chip);}
  else for(const loc of catalogPlaces(sp)){const chip=document.createElement('span');chip.textContent=loc.name;locs.appendChild(chip);}
  paintCatalogSprite($('catalogArt'),sp);
  $('catalogFilters').classList.add('hidden');$('catalogList').classList.add('hidden');$('catalogDetail').classList.remove('hidden');
@@ -1830,7 +1863,7 @@ function startFishing(){
  }
  renderRod();const practice=locId==='test',rod=selectedRod;
  if(!practice&&!rodAvailable(rod)){fishingFeedback('鱼竿次数不足，请更换鱼竿。');return;}
- const special=practice?[]:state.armedSpecial.filter(id=>state.specialStock[id]>0);
+ const special=practice?[]:state.armedSpecial.filter(id=>state.specialStock[id]>0&&(id!=='legend_bait'||unlockedLegends(locId).length>0));
  if(!practice){if(!spendStamina(state)){fishingFeedback('体力不足，每6分钟恢复1点。');return;}if(rod.level>1)state.rodStock[rod.id]--;for(const id of special)state.specialStock[id]--;state.armedSpecial=[];save();}
  fishingSession={phase:'cast',elapsed:0,wait:rand(2,5),locId,rod,sp:null,special};
  $('locationControls').classList.add('busy');$('locationControls').scrollTop=0;
@@ -1864,7 +1897,7 @@ function updateFishing(dt){
  if(f.phase==='cast'&&f.elapsed>=.65){
   f.phase='wait';f.elapsed=0;fishingFeedback('等待鱼儿咬钩……');
  }else if(f.phase==='wait'&&f.elapsed>=f.wait){
-  f.sp=f.special?.includes('legend_bait')?legendarySpecies[Math.floor(Math.random()*legendarySpecies.length)]:pickLocationSpecies(f.locId,f.rod);
+  const legends=unlockedLegends(f.locId);f.sp=f.special?.includes('legend_bait')&&legends.length?legends[Math.floor(Math.random()*legends.length)]:pickLocationSpecies(f.locId,f.rod);
   if(!f.sp){failFishing('这里暂时没有鱼咬钩。');return;}
   if(f.special?.includes('sure_hook')){finishFishing(f.sp,f.locId);return;}
   f.phase='bite';f.elapsed=0;$('castRod').textContent='上钩了！提竿';$('castRod').classList.add('bite');
