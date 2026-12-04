@@ -306,7 +306,7 @@ canvas{touch-action:none}
 
 /* V1.13.0: tackle shop, wallet and equipment. */
 .home-nav{gap:4px}.home-nav .tag{padding:8px 6px}
-#homeCoins{color:#f6d685;white-space:nowrap}
+#homeCoins,#homeStamina{color:#f6d685;white-space:nowrap}#homeStamina{color:#b6dfa4}
 #shopPage{position:absolute;inset:0;z-index:8;display:flex;flex-direction:column;background:#102833;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
 #shopPage header{flex:none}#shopPage header small{color:#f6d685}
 .shop-scroll{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;padding:12px}
@@ -369,7 +369,7 @@ canvas{touch-action:none}
 <header>
   <div>
     <h1>小小鱼缸</h1>
-    <small id="day">像素鱼缸 · 慢慢长大</small><small id="homeCoins">100 G</small>
+    <small id="day">像素鱼缸 · 慢慢长大</small><small id="homeCoins">100 G</small><small id="homeStamina">体力 300/300</small>
   </div>
   <div class="home-nav"><button type="button" class="tag" id="shopOpen">商店</button><button type="button" class="tag" id="catalogOpen">图鉴</button><button type="button" class="tag" id="count">去钓鱼</button></div>
 </header>
@@ -533,6 +533,7 @@ canvas{touch-action:none}
     <fieldset id="specialField" class="tackle-slots hidden"><legend>特殊道具 · 下次抛竿消耗</legend><div id="specialChoices"></div></fieldset>
   </div>
   <div class="fishing-action-zone">
+    <small id="fishingStamina" style="display:block;text-align:center;color:#f6d685;margin-bottom:4px"></small>
     <button class="primary" id="castRod" type="button">开始钓鱼</button>
   </div>
 </div>
@@ -690,7 +691,7 @@ const fishingLocations=[{"id":"river","name":"河边","icon":"🌿","desc":"清�
 function isLegendary(sp){return sp.habitats.includes('legendary')||sp.habitats.includes('legendary2');}
 const legendarySpecies=species.filter(isLegendary);
 const legendaryWaters=fishingLocations.filter(loc=>loc.id!=='crabpot'&&loc.id!=='test').map(loc=>loc.id);
-// Static public pool. Never expose the live legendary schedule via catalog or map counts.
+// Static ordinary fish pool; legendary encounters are selected separately.
 function poolFor(locationId){
  if(!fishingLocations.some(loc=>loc.id===locationId))return [];
  return species.filter(sp=>!isLegendary(sp)&&sp.habitats.includes(locationId)&&(locationId==='crabpot'||!sp.habitats.includes('crabpot')));
@@ -698,30 +699,9 @@ function poolFor(locationId){
 function localDayKey(date){
  return date.getFullYear()+'-'+String(date.getMonth()+1).padStart(2,'0')+'-'+String(date.getDate()).padStart(2,'0');
 }
-function spreadHash(value){
- let h=2166136261;for(const ch of String(value))h=Math.imul(h^ch.charCodeAt(0),16777619);
- h^=h>>>16;h=Math.imul(h,0x7feb352d);h^=h>>>15;h=Math.imul(h,0x846ca68b);return (h^(h>>>16))>>>0;
-}
-function generateLegendSchedule(seed,day){
- return legendarySpecies.map(sp=>({
-   speciesId:sp.id,
-   location:legendaryWaters[spreadHash(seed+'|'+day+'|'+sp.id+'|location')%legendaryWaters.length],
-   hour:spreadHash(seed+'|'+day+'|'+sp.id+'|hour')%24
- }));
-}
-let legendScheduleCache=null;
-function activeLegendarySpecies(locationId,date,seed){
- if(locationId==='crabpot'||!legendaryWaters.includes(locationId))return [];
- const day=localDayKey(date);
- if(!legendScheduleCache||legendScheduleCache.day!==day||legendScheduleCache.seed!==seed){
-   legendScheduleCache={day,seed,entries:generateLegendSchedule(seed,day)};
- }
- const active=new Set(legendScheduleCache.entries.filter(e=>e.location===locationId&&e.hour===date.getHours()).map(e=>e.speciesId));
- return legendarySpecies.filter(sp=>active.has(sp.id));
-}
-function liveFishingPool(locationId,date,seed){
- return [...poolFor(locationId),...activeLegendarySpecies(locationId,date,seed)];
-}
+// Legendary encounters are independent of map and local hour; per-cast chance is set by rod.
+const legendaryEncounterRates=[1/300,1/300,1/300,0.01,0.02];
+function legendaryEncounterRate(rod){return legendaryEncounterRates[(rod?.level||1)-1]||legendaryEncounterRates[0];}
 
 const rods=[
  {id:'wood',name:'旧木竿',level:1,bar:.60,gain:.80,loss:1.20},
@@ -735,19 +715,20 @@ function difficultyTier(score){return fishingDifficultyTiers.find(t=>score<=t.ma
 function testDifficulty(){return fishingDifficultyTiers.find(t=>t.level===state.testDifficulty)||fishingDifficultyTiers[4];}
 function difficultyLabel(sp){const score=(fishingProfiles[sp.id]||[55])[0];const tier=difficultyTier(score);return 'Lv.'+tier.level+' '+tier.name+' · '+score;}
 // Select a difficulty tier by rod level, then distribute its weight evenly among available fish.
-const rodDifficultyWeights=[[80,17,2.5,0.45,0.05],[25,60,12,2.8,0.2],[12,28,50,9,1],[5,15,30,45,5],[3,7,20,55,15]];
+const rodDifficultyWeights=[[80,17,2.5,0.45],[25,60,12,2.8],[12,28,50,9],[5,15,30,45],[3,7,20,55]];
 function fishDifficultyLevel(sp){return difficultyTier((fishingProfiles[sp.id]||[55])[0]).level;}
 function riverWeights(pool,rod){
  const counts=[0,0,0,0,0];
  const levels=pool.map(fishDifficultyLevel);
  for(const level of levels)counts[level-1]++;
  const weights=rodDifficultyWeights[(rod?.level||1)-1]||rodDifficultyWeights[0];
- return pool.map((sp,i)=>weights[levels[i]-1]/counts[levels[i]-1]*(isLegendary(sp)?0.25:1));
+ return pool.map((sp,i)=>weights[levels[i]-1]/counts[levels[i]-1]);
 }
-function pickLocationSpecies(locationId,rod,date=new Date(),seed=state.legendSeed){
- // Practice bypasses rod weights and the real-world legendary schedule.
+function pickLocationSpecies(locationId,rod){
+ // Practice and crab pots never trigger normal legendary encounters.
  if(locationId==='test')return species.find(sp=>sp.id===testDifficulty().id)||null;
- const pool=liveFishingPool(locationId,date,seed);
+ if(legendaryWaters.includes(locationId)&&Math.random()<legendaryEncounterRate(rod))return legendarySpecies[Math.floor(Math.random()*legendarySpecies.length)];
+ const pool=poolFor(locationId);
  if(!pool.length)return null;
  const weights=locationId==='crabpot'?pool.map(sp=>1+(100-sp.rarity)/25):riverWeights(pool,rod);
  let draw=Math.random()*weights.reduce((a,b)=>a+b,0);
@@ -793,7 +774,7 @@ function setTackleSlot(st,items,group,id){
  if(item)st.equippedTackle.push(item.id);
  return true;
 }
-const economy={fishPrices:[16,32,56,96,5000],rodPrices:{light:100,balanced:400},rodUses:100,weeklyLimit:10,lotteryBase:300,crabCooldown:600000};
+const economy={fishPrices:[16,32,56,96,5000],rodPrices:{light:100,balanced:400},rodUses:{light:100,balanced:100,strong:1000,fine:10000},weeklyLimit:10,lotteryBase:300,crabCooldown:600000,staminaCap:300,staminaStep:360000};
 const specialItems=[{id:'legend_bait',name:'传说鱼饵',desc:'下次抛竿必定遇到随机传说鱼，仍需完成捕获。'},{id:'sure_hook',name:'必中鱼钩',desc:'下次抛竿必定成功，无需收线。'}];
 const lotteryPools=[
  {id:'normal',name:'普通',weight:37,items:[{kind:'rod',id:'light',weight:12},{kind:'tackle',tier:20,weight:15},{kind:'coins',amount:50,weight:7},{kind:'coins',amount:150,weight:3}]},
@@ -806,7 +787,17 @@ function saleValue(sp){return economy.fishPrices[fishDifficultyLevel(sp)-1];}
 function safeStock(v){return Number.isSafeInteger(v)&&v>=0?v:0;}
 function addStock(obj,id,n){obj[id]=Math.min(Number.MAX_SAFE_INTEGER,safeStock(obj[id])+n);}
 function weekKey(now=new Date()){const d=new Date(now);d.setDate(d.getDate()-(d.getDay()+6)%7);return localDayKey(d);}
+function refreshStamina(st,now=Date.now()){
+ if(!Number.isSafeInteger(st.stamina)||!Number.isSafeInteger(st.staminaTick)){st.stamina=economy.staminaCap;st.staminaTick=now;return;}
+ st.stamina=Math.max(0,Math.min(economy.staminaCap,st.stamina));
+ if(now<st.staminaTick)return;
+ if(st.stamina>=economy.staminaCap){st.staminaTick=now;return;}
+ const gain=Math.floor((now-st.staminaTick)/economy.staminaStep);
+ if(gain>0){st.stamina=Math.min(economy.staminaCap,st.stamina+gain);st.staminaTick=st.stamina>=economy.staminaCap?now:st.staminaTick+gain*economy.staminaStep;}
+}
+function spendStamina(st,now=Date.now()){refreshStamina(st,now);if(st.stamina<1)return false;st.stamina--;return true;}
 function refreshEconomy(st,now=Date.now()){
+ refreshStamina(st,now);
  const h=Math.floor(now/3600000),week=weekKey(new Date(now));
  if(!st.lottery||!Number.isSafeInteger(st.lottery.hour)||h>st.lottery.hour)st.lottery={hour:h,count:0};
  st.lottery.count=safeStock(st.lottery.count);
@@ -816,9 +807,9 @@ function refreshEconomy(st,now=Date.now()){
 function rodAvailable(rod){return rod.level===1||safeStock(state.rodStock[rod.id])>0;}
 function lotteryPrice(){refreshEconomy(state);return Math.min(Number.MAX_SAFE_INTEGER,economy.lotteryBase*(state.lottery.count+1));}
 function weightedPick(entries){let n=Math.random()*entries.reduce((sum,e)=>sum+e.weight,0);for(const e of entries){n-=e.weight;if(n<0)return e;}return entries[entries.length-1];}
-function prizeName(p){if(p.kind==='rod')return 'Lv.'+rods.find(r=>r.id===p.id).level+' 鱼竿 ×100次';if(p.kind==='tackle')return p.tier+'% 随机配件 ×10次';if(p.kind==='coins')return coinLabel(p.amount);if(p.kind==='special')return specialItems.find(i=>i.id===p.id).name+' ×1';return '';}
+function prizeName(p){if(p.kind==='rod')return 'Lv.'+rods.find(r=>r.id===p.id).level+' 鱼竿 ×'+economy.rodUses[p.id]+'次';if(p.kind==='tackle')return p.tier+'% 随机配件 ×10次';if(p.kind==='coins')return coinLabel(p.amount);if(p.kind==='special')return specialItems.find(i=>i.id===p.id).name+' ×1';return '';}
 function grantPrize(p){
- if(p.kind==='rod'){addStock(state.rodStock,p.id,economy.rodUses);return prizeName(p);}
+ if(p.kind==='rod'){addStock(state.rodStock,p.id,economy.rodUses[p.id]);return prizeName(p);}
  if(p.kind==='tackle'){const pool=tackleItems.filter(i=>i.tier===p.tier);const item=pool[Math.floor(Math.random()*pool.length)];addStock(state.tackle,item.id,item.uses);return item.name+' ×'+item.uses+'次';}
  if(p.kind==='coins'){state.coins=Math.min(Number.MAX_SAFE_INTEGER,state.coins+p.amount);return prizeName(p);}
  if(p.kind==='special'){addStock(state.specialStock,p.id,1);return prizeName(p);}
@@ -835,7 +826,7 @@ function normalizeWallet(st,items){
  st.coins=Number.isSafeInteger(st.coins)&&st.coins>=0?st.coins:100;
  const old=st.tackle&&typeof st.tackle==='object'?st.tackle:{};
  st.tackle={};for(const item of items)st.tackle[item.id]=safeStock(old[item.id]);
- const priorRods=st.rodStock||{},priorSpecial=st.specialStock||{};st.rodStock={};st.specialStock={};for(const rod of rods)if(rod.level>1)st.rodStock[rod.id]=safeStock(priorRods[rod.id]);for(const item of specialItems)st.specialStock[item.id]=safeStock(priorSpecial[item.id]);st.armedSpecial=Array.isArray(st.armedSpecial)?specialItems.filter(i=>st.armedSpecial.includes(i.id)&&st.specialStock[i.id]>0).map(i=>i.id):[];st.crabNext=safeStock(st.crabNext);refreshEconomy(st);
+ const priorRods=st.rodStock||{},priorSpecial=st.specialStock||{};st.rodStock={};st.specialStock={};for(const rod of rods)if(rod.level>1)st.rodStock[rod.id]=safeStock(priorRods[rod.id]);if(!st.rodDurabilityV2){st.rodStock.strong=Math.min(Number.MAX_SAFE_INTEGER,st.rodStock.strong*10);st.rodStock.fine=Math.min(Number.MAX_SAFE_INTEGER,st.rodStock.fine*100);st.rodDurabilityV2=true;}for(const item of specialItems)st.specialStock[item.id]=safeStock(priorSpecial[item.id]);st.armedSpecial=Array.isArray(st.armedSpecial)?specialItems.filter(i=>st.armedSpecial.includes(i.id)&&st.specialStock[i.id]>0).map(i=>i.id):[];st.crabNext=safeStock(st.crabNext);refreshEconomy(st);
  st.equippedTackle=equippedTackles(st,items).map(i=>i.id);
 }
 function canBuyTackle(st,item){
@@ -946,9 +937,10 @@ function newDisplayFish(record){return {record,x:rand(20,130),y:rand(20,145),vx:
 function rebuildDisplayFish(){const byId=new Map(displayFish.map(f=>[f.record.id,f]));displayFish=state.fish.map(rec=>{const ex=byId.get(rec.id);if(ex){ex.record=rec;return ex;}return newDisplayFish(rec);});}
 function resize(){const r=canvas.getBoundingClientRect();W=Math.max(1,r.width);H=Math.max(1,r.height);logicalW=Math.max(120,Math.floor(W/(PIXEL*1.3)));logicalH=Math.max(160,Math.floor(H/(PIXEL*1.3)));SCALE=Math.max(2,Math.floor(Math.min(W/logicalW,H/logicalH)));canvas.width=logicalW*1;canvas.height=logicalH*1;ctx.setTransform(1,0,0,1,0,0);ctx.imageSmoothingEnabled=false;bubbles=Array.from({length:18},()=>({x:rand(2,logicalW-2),y:rand(0,logicalH),v:rand(.15,.4)}));}
 resize();window.addEventListener('resize',resize);if(window.ResizeObserver)new ResizeObserver(resize).observe($('tank'));rebuildDisplayFish();
+function renderStamina(){refreshStamina(state);const label='体力 '+state.stamina+'/'+economy.staminaCap;$('homeStamina').textContent=label;$('fishingStamina').textContent=selectedLocation.id==='test'?'练习免费 · 不消耗体力':label+' · 每6分钟恢复1点';}
 function update(){
   $('count').textContent='去钓鱼';
-  $('homeCoins').textContent=coinLabel(state.coins);$('shopCoins').textContent='余额 '+coinLabel(state.coins);
+  $('homeCoins').textContent=coinLabel(state.coins);$('shopCoins').textContent='余额 '+coinLabel(state.coins);renderStamina();
   $('riverCapacity').textContent=state.fish.length+' 条小鱼 · 容量 '+usedSpace()+' / '+CAPACITY;
   $('mapCapacity').textContent=$('riverCapacity').textContent;
   const used=usedSpace();
@@ -1181,10 +1173,10 @@ function renderRod(){
  $('testDifficultySelect').value=$('escapeDifficultySelect').value=String(testDifficulty().level);
  selectedRod=rods.find(r=>r.id===(practice?practiceRodId:state.rodId)&&(practice||rodAvailable(r)))||rods[0];
  for(const id of ['rodSelect','escapeRodSelect']){const select=$(id);for(const option of select.options){const rod=rods.find(r=>r.id===option.value);option.disabled=!practice&&!rodAvailable(rod);option.textContent='Lv.'+rod.level+' '+rod.name+(practice?' · 练习免费':rod.level===1?' · 无限':' · '+safeStock(state.rodStock[rod.id])+' 次');}select.value=selectedRod.id;}
- renderSpecialChoices();
+ renderSpecialChoices();renderStamina();
  const pct=v=>Math.round(v*100)+'%';
  const stats='相对顶级竿：捕获条 '+pct(selectedRod.bar)+' · 收线 '+pct(selectedRod.gain)+' · 进度流失 '+pct(selectedRod.loss);
- $('rodHint').textContent=stats+(selectedLocation.id==='test'?'。当前测试：'+testDifficulty().fish+' '+testDifficulty().score+'，练习不消耗配件耐久。':'。鱼竿等级影响上钩难度分布；配件加成在鱼竿属性基础上生效。');
+ $('rodHint').textContent=stats+(selectedLocation.id==='test'?'。当前测试：'+testDifficulty().fish+' '+testDifficulty().score+'，练习不消耗配件耐久。':'。传说鱼上钩率 '+(legendaryEncounterRate(selectedRod)*100).toFixed(2)+'%；配件不改变上钩率。');
  $('escapeRodHint').textContent=stats;
  renderTackleSelect();
 }
@@ -1247,7 +1239,7 @@ function renderShop(){
  refreshEconomy(state);renderLottery();
  $('shopCoins').textContent='余额 '+coinLabel(state.coins);
  const rr=$('shopRods');rr.replaceChildren();
- for(const rod of rods){const price=economy.rodPrices[rod.id];const card=shopCard(rr,'Lv.'+rod.level+' '+rod.name,rod.level===1?'永久免费':price?'每组100次 · 抛竿消耗1次':'抽奖获取 · 每组100次',rod.level===1?'无限次数':'剩余 '+state.rodStock[rod.id]+' 次');if(price){const row=document.createElement('div');row.className='shop-buttons';const b=document.createElement('button');b.type='button';b.className='primary';b.textContent='购买 '+coinLabel(price);b.disabled=state.coins<price;b.onclick=()=>{if(state.coins<price)return;state.coins-=price;addStock(state.rodStock,rod.id,100);save();renderShop();$('shopFeedback').textContent='已购买 '+rod.name+' ×100次';};row.appendChild(b);card.appendChild(row);}}
+ for(const rod of rods){const price=economy.rodPrices[rod.id];const card=shopCard(rr,'Lv.'+rod.level+' '+rod.name,rod.level===1?'永久免费':price?'每组'+economy.rodUses[rod.id]+'次 · 抛竿消耗1次':'抽奖获取 · 每组'+economy.rodUses[rod.id]+'次',rod.level===1?'无限次数':'剩余 '+state.rodStock[rod.id]+' 次');if(price){const row=document.createElement('div');row.className='shop-buttons';const b=document.createElement('button');b.type='button';b.className='primary';b.textContent='购买 '+coinLabel(price);b.disabled=state.coins<price;b.onclick=()=>{if(state.coins<price)return;state.coins-=price;addStock(state.rodStock,rod.id,economy.rodUses[rod.id]);save();renderShop();$('shopFeedback').textContent='已购买 '+rod.name+' ×'+economy.rodUses[rod.id]+'次';};row.appendChild(b);card.appendChild(row);}}
  const sr=$('shopSpecial');sr.replaceChildren();for(const item of specialItems)shopCard(sr,item.name,item.desc,'库存 '+state.specialStock[item.id]+' 件 · 仅抽奖获取');
  const root=$('shopItems');root.replaceChildren();
  for(const item of tackleItems){
@@ -1501,7 +1493,7 @@ function openCatalogDetail(id){
  $('catalogLength').textContent=sp.min.toFixed(2)+'–'+sp.max.toFixed(2)+' 米';
  $('catalogDifficulty').textContent=sp.habitats.includes('crabpot')?'蟹笼收取 · 无需钓鱼':difficultyLabel(sp);
  const locs=$('catalogLocations');locs.replaceChildren();
- if(isLegendary(sp)){const chip=document.createElement('span');chip.textContent='未知';locs.appendChild(chip);}
+ if(isLegendary(sp)){const chip=document.createElement('span');chip.textContent='所有正式钓鱼水域 · 不限时间';locs.appendChild(chip);}
  else for(const loc of catalogPlaces(sp)){const chip=document.createElement('span');chip.textContent=loc.name;locs.appendChild(chip);}
  paintCatalogSprite($('catalogArt'),sp);
  $('catalogFilters').classList.add('hidden');$('catalogList').classList.add('hidden');$('catalogDetail').classList.remove('hidden');
@@ -1833,13 +1825,13 @@ function startFishing(){
  if(locId==='crabpot'){
   if(Date.now()<state.crabNext){fishingFeedback('蟹笼冷却中，约 '+Math.ceil((state.crabNext-Date.now())/60000)+' 分钟后可收取。');return;}
   const sp=pickLocationSpecies(locId,selectedRod);
-  if(sp){state.crabNext=Date.now()+economy.crabCooldown;save();finishFishing(sp,locId);}else fishingFeedback('暂时没有收获。');
+  if(sp){if(!spendStamina(state)){fishingFeedback('体力不足，每6分钟恢复1点。');return;}state.crabNext=Date.now()+economy.crabCooldown;save();finishFishing(sp,locId);}else fishingFeedback('暂时没有收获。');
   return;
  }
  renderRod();const practice=locId==='test',rod=selectedRod;
  if(!practice&&!rodAvailable(rod)){fishingFeedback('鱼竿次数不足，请更换鱼竿。');return;}
  const special=practice?[]:state.armedSpecial.filter(id=>state.specialStock[id]>0);
- if(!practice){if(rod.level>1)state.rodStock[rod.id]--;for(const id of special)state.specialStock[id]--;state.armedSpecial=[];save();}
+ if(!practice){if(!spendStamina(state)){fishingFeedback('体力不足，每6分钟恢复1点。');return;}if(rod.level>1)state.rodStock[rod.id]--;for(const id of special)state.specialStock[id]--;state.armedSpecial=[];save();}
  fishingSession={phase:'cast',elapsed:0,wait:rand(2,5),locId,rod,sp:null,special};
  $('locationControls').classList.add('busy');$('locationControls').scrollTop=0;
  $('castRod').textContent='等待咬钩…';$('riverBackTop').textContent='放弃钓鱼';
@@ -1876,7 +1868,7 @@ function updateFishing(dt){
   if(!f.sp){failFishing('这里暂时没有鱼咬钩。');return;}
   if(f.special?.includes('sure_hook')){finishFishing(f.sp,f.locId);return;}
   f.phase='bite';f.elapsed=0;$('castRod').textContent='上钩了！提竿';$('castRod').classList.add('bite');
-  fishingFeedback('咬钩了！快点击提竿！');
+  fishingFeedback(isLegendary(f.sp)&&f.locId!=='test'?'传说鱼上钩了！快点击提竿！':'咬钩了！快点击提竿！');
   try{navigator.vibrate?.(70);}catch(e){}
  }else if(f.phase==='bite'&&f.elapsed>=3){
   showEscapedFish(f.sp,f.locId,'没有及时提竿，鱼儿脱钩逃走了。');return;
