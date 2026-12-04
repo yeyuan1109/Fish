@@ -708,27 +708,32 @@ function liveFishingPool(locationId,date,seed){
 }
 
 const rods=[
- {id:'wood',name:'旧木竿',min:1,max:30,level:1,bar:.60,gain:.80,loss:1.20},
- {id:'light',name:'轻便河竿',min:20,max:45,level:2,bar:.70,gain:.85,loss:1.15},
- {id:'balanced',name:'均衡长竿',min:35,max:65,level:3,bar:.80,gain:.90,loss:1.10},
- {id:'strong',name:'韧性硬竿',min:55,max:85,level:4,bar:.90,gain:.95,loss:1.05},
- {id:'fine',name:'灵巧细竿',min:70,max:100,level:5,bar:1,gain:1,loss:1}
+ {id:'wood',name:'旧木竿',level:1,bar:.60,gain:.80,loss:1.20},
+ {id:'light',name:'轻便河竿',level:2,bar:.70,gain:.85,loss:1.15},
+ {id:'balanced',name:'均衡长竿',level:3,bar:.80,gain:.90,loss:1.10},
+ {id:'strong',name:'韧性硬竿',level:4,bar:.90,gain:.95,loss:1.05},
+ {id:'fine',name:'灵巧细竿',level:5,bar:1,gain:1,loss:1}
 ];
 const fishingDifficultyTiers=[{"level":1,"name":"简单","min":8,"max":30,"id":"sardine","fish":"沙丁鱼","score":29},{"level":2,"name":"普通","min":31,"max":55,"id":"flounder","fish":"比目鱼","score":50},{"level":3,"name":"困难","min":56,"max":80,"id":"pike","fish":"狗鱼","score":76},{"level":4,"name":"极难","min":81,"max":109,"id":"scorpion_carp","fish":"蝎鲤","score":99},{"level":5,"name":"传说","min":110,"max":130,"id":"legend","fish":"传说鱼","score":130}];
 function difficultyTier(score){return fishingDifficultyTiers.find(t=>score<=t.max)||fishingDifficultyTiers[4];}
 function testDifficulty(){return fishingDifficultyTiers.find(t=>t.level===state.testDifficulty)||fishingDifficultyTiers[4];}
 function difficultyLabel(sp){const score=(fishingProfiles[sp.id]||[55])[0];const tier=difficultyTier(score);return 'Lv.'+tier.level+' '+tier.name+' · '+score;}
-function riverWeight(rarity,rod){
- const distance=Math.max(rod.min-rarity,rarity-rod.max,0);
- const base=1+(100-rarity)/25;
- return base*Math.max(.2,5*Math.exp(-distance/10));
+// Select a difficulty tier by rod level, then distribute its weight evenly among available fish.
+const rodDifficultyWeights=[[80,17,2.5,0.45,0.05],[25,60,12,2.8,0.2],[12,28,50,9,1],[5,15,30,45,5],[3,7,20,55,15]];
+function fishDifficultyLevel(sp){return difficultyTier((fishingProfiles[sp.id]||[55])[0]).level;}
+function riverWeights(pool,rod){
+ const counts=[0,0,0,0,0];
+ const levels=pool.map(fishDifficultyLevel);
+ for(const level of levels)counts[level-1]++;
+ const weights=rodDifficultyWeights[(rod?.level||1)-1]||rodDifficultyWeights[0];
+ return pool.map((sp,i)=>weights[levels[i]-1]/counts[levels[i]-1]*(isLegendary(sp)?0.25:1));
 }
 function pickLocationSpecies(locationId,rod,date=new Date(),seed=state.legendSeed){
  // Practice bypasses rod weights and the real-world legendary schedule.
  if(locationId==='test')return species.find(sp=>sp.id===testDifficulty().id)||null;
  const pool=liveFishingPool(locationId,date,seed);
  if(!pool.length)return null;
- const weights=pool.map(sp=>locationId==='crabpot'?1+(100-sp.rarity)/25:riverWeight(sp.rarity,rod)*(isLegendary(sp)?0.25:1));
+ const weights=locationId==='crabpot'?pool.map(sp=>1+(100-sp.rarity)/25):riverWeights(pool,rod);
  let draw=Math.random()*weights.reduce((a,b)=>a+b,0);
  for(let i=0;i<pool.length;i++){draw-=weights[i];if(draw<0)return pool[i];}
  return pool[pool.length-1];
@@ -1116,7 +1121,7 @@ function renderRod(){
  $('rodSelect').value=selectedRod.id;$('escapeRodSelect').value=selectedRod.id;
  const pct=v=>Math.round(v*100)+'%';
  const stats='相对顶级竿：捕获条 '+pct(selectedRod.bar)+' · 收线 '+pct(selectedRod.gain)+' · 进度流失 '+pct(selectedRod.loss);
- $('rodHint').textContent=stats+(selectedLocation.id==='test'?'。当前测试：'+testDifficulty().fish+' '+testDifficulty().score+'，练习不消耗配件耐久。':'。配件加成在鱼竿属性基础上生效。');
+ $('rodHint').textContent=stats+(selectedLocation.id==='test'?'。当前测试：'+testDifficulty().fish+' '+testDifficulty().score+'，练习不消耗配件耐久。':'。鱼竿等级影响上钩难度分布；配件加成在鱼竿属性基础上生效。');
  $('escapeRodHint').textContent=stats;
  renderTackleSelect();
 }
