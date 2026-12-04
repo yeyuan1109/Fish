@@ -380,6 +380,8 @@ canvas{touch-action:none}
 #tankDecorOpen{position:absolute;top:10px;left:10px;z-index:3;min-height:34px;padding:6px 9px;background:#203d46e8;border-color:#789fa9;font-size:11px}.decor-preview{width:100%;height:140px;background:#142b35;border:2px solid #789fa9;margin-bottom:8px;overflow:hidden}.decor-preview svg,.decor-preview canvas{display:block;width:100%;height:100%;image-rendering:pixelated;shape-rendering:crispEdges}
 
 .tank-picker{display:flex;align-items:center;gap:8px;margin-bottom:9px;font-size:12px;color:#c8e1d8}.tank-picker select{min-width:0;flex:1;background:#264453;color:#fff6c8;border:2px solid #789fa9;padding:7px;font-size:14px;font-family:inherit}
+
+.fish-dispose-row{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}.fish-dispose-row button{font-size:12px;padding:9px 4px}.fish-dispose-row #fishRelease{background:#694849;border-color:#b78980}.fish-dispose-row #fishSell{background:#6e5d38;border-color:#c5b177;color:#fff6c8}.fish-dispose-row button:disabled{opacity:.42;cursor:not-allowed;transform:none}.fish-lock-status{font-size:11px;color:#b5d3d0;line-height:1.4}.fish-lock-status.locked{color:#f3d38b}#fishLock[aria-pressed=true]{color:#fff0ad;background:#655537;border-color:#c9b47f}
 </style>
 </head>
 <body>
@@ -434,8 +436,10 @@ canvas{touch-action:none}
         <small id="fishMealText">-</small>
         
       </div>
+      <div id="fishLockStatus" class="fish-lock-status" role="status">未锁定</div>
+      <div class="fish-dispose-row"><button type="button" id="fishRelease">放生</button><button type="button" id="fishSell">出售</button></div>
       <div class="close-row">
-        <button class="subtle" id="closeModal">关闭</button>
+        <button type="button" id="fishLock" aria-pressed="false">🔓 锁定</button><button type="button" class="subtle" id="closeModal">关闭</button>
       </div>
     </div>
   </div>
@@ -756,7 +760,7 @@ const legendTickets=legendaryPairs.flatMap(p=>[{id:p.first,location:p.location,p
 function legendaryTicket(id){return legendTickets.find(t=>t.id===id);}
 function unlockedLegends(locationId,st=state){return legendarySpecies.filter(sp=>legendaryTicket(sp.id)?.location===locationId&&st.legendUnlocked.includes(sp.id));}
 function ticketRequirements(ticket){return ticket.requires?[ticket.requires]:poolFor(ticket.location).filter(sp=>fishDifficultyLevel(sp)<=4).map(sp=>sp.id);}
-function ticketMaterials(st,ticket){const ids=ticketRequirements(ticket);return ids.map(id=>({id,fish:st.fish.find(f=>f.species===id)}));}
+function ticketMaterials(st,ticket){const ids=ticketRequirements(ticket);return ids.map(id=>({id,fish:st.fish.find(f=>f.species===id&&!f.locked)}));}
 function canBuyTicket(st,ticket){return !!ticket&&!st.legendUnlocked.includes(ticket.id)&&(!ticket.requires||st.legendUnlocked.includes(ticket.requires))&&st.coins>=ticket.price&&ticketMaterials(st,ticket).every(m=>m.fish);}
 function buyLegendTicket(st,ticket){
  if(!canBuyTicket(st,ticket))return false;
@@ -1015,7 +1019,7 @@ function randomGender(){return Math.random()<0.5?'雄':'雌'}
 function randomName(gender){const pool=gender==='雄'?namesA:namesB;return pool[randInt(0,pool.length-1)]}
 function createFish(color,baseTime=Date.now(),chosenSpecies=null,birthLocation=null){
   const gender=randomGender(),lifeDays=randInt(12,28),sp=chosenSpecies||starterSpecies[randInt(0,starterSpecies.length-1)],person=personalities[randInt(0,personalities.length-1)];
-  return {id:'f'+Math.random().toString(36).slice(2,10),c:color||sp.c,species:sp.id,birthLocation:fishBirthLocation(sp,birthLocation),personality:person.name,adultLength:Math.round(rand(sp.min,sp.max)*100)/100,gender,name:randomName(gender),size:1,nextGrowth:baseTime+GROWTH_INTERVAL,expireAt:baseTime+lifeDays*DAY,meal:0,hungerTick:baseTime}
+  return {id:'f'+Math.random().toString(36).slice(2,10),c:color||sp.c,species:sp.id,birthLocation:fishBirthLocation(sp,birthLocation),locked:false,personality:person.name,adultLength:Math.round(rand(sp.min,sp.max)*100)/100,gender,name:randomName(gender),size:1,nextGrowth:baseTime+GROWTH_INTERVAL,expireAt:baseTime+lifeDays*DAY,meal:0,hungerTick:baseTime}
 }
 function migrateFish(raw,index){const t=Date.now();
   if(typeof raw==='string'){
@@ -1035,7 +1039,7 @@ function migrateFish(raw,index){const t=Date.now();
     hungerTick: Number.isFinite(raw?.hungerTick)&&raw.hungerTick>0?raw.hungerTick:t
   };
   const seed=hashFish(f.id),sp=species.find(x=>x.id===raw?.species)||starterSpecies[seed%starterSpecies.length];
-  f.species=sp.id;f.birthLocation=fishBirthLocation(sp,raw?.birthLocation);
+  f.species=sp.id;f.birthLocation=fishBirthLocation(sp,raw?.birthLocation);f.locked=raw?.locked===true;
   f.personality=personalities.some(p=>p.name===raw?.personality)?raw.personality:personalities[hashFish(f.id+'-personality')%personalities.length].name;
   f.adultLength=Number.isFinite(raw?.adultLength)&&raw.adultLength>0?raw.adultLength:Math.round((sp.min+(sp.max-sp.min)*(hashFish(f.id+'-length')/4294967295))*100)/100;
   if(!Number.isFinite(f.meal)){
@@ -1144,7 +1148,26 @@ function renderModal(){
   $('fishHunger').textContent=hungerText(f);
   $('fishMealBar').style.width=meal.percent+'%';
   $('fishMealText').textContent='已吃 '+meal.eat+' / '+meal.need+' 口 · 还需要 '+meal.left+' 口';
+  const locked=!!f.locked;$('fishLock').textContent=locked?'🔒 解除锁定':'🔓 锁定';$('fishLock').setAttribute('aria-pressed',String(locked));$('fishRelease').disabled=locked;$('fishSell').disabled=locked;$('fishSell').textContent='出售 '+coinLabel(catchPrice(f));$('fishLockStatus').textContent=locked?'已锁定 · 不可放生、出售或兑换门票':'未锁定 · 可放生、出售或兑换门票';$('fishLockStatus').classList.toggle('locked',locked);
 }
+function removeAquariumFish(st,id,action){
+ if(action!=='release'&&action!=='sell')return false;
+ const fish=st.fish.find(f=>f.id===id);if(!fish||fish.locked)return false;
+ st.fish=st.fish.filter(f=>f.id!==id);
+ if(action==='sell'){st.coins=Math.min(Number.MAX_SAFE_INTEGER,st.coins+catchPrice(fish));st.soldCount=Math.min(Number.MAX_SAFE_INTEGER,st.soldCount+1);}
+ return true;
+}
+function actOnSelectedFish(action){
+ const f=state.fish.find(x=>x.id===selectedId);if(!f||f.locked)return;
+ const price=catchPrice(f),name=f.name+'（'+speciesOf(f).name+'）';
+ if(!window.confirm(action==='sell'?'确定出售 '+name+'，获得 '+coinLabel(price)+'？出售后无法找回。':'确定放生 '+name+'？放生后无法找回。'))return;
+ if(!removeAquariumFish(state,f.id,action))return;
+ closeModal();rebuildDisplayFish();save();showToast(action==='sell'?'出售成功，获得 '+coinLabel(price):'已放生 '+f.name);
+}
+$('fishLock').onclick=()=>{const f=state.fish.find(x=>x.id===selectedId);if(!f)return;f.locked=!f.locked;save();};
+$('fishRelease').onclick=()=>actOnSelectedFish('release');
+$('fishSell').onclick=()=>actOnSelectedFish('sell');
+
 $('closeModal').addEventListener('click',closeModal);
 $('modalWrap').addEventListener('click',e=>{if(e.target===$('modalWrap'))closeModal()});
 $('fishName').addEventListener('input',e=>{const f=state.fish.find(x=>x.id===selectedId);if(!f)return;f.name=(e.target.value||'').replace(/\s+/g,'').slice(0,10)||f.name;save();renderModal();});
@@ -1536,7 +1559,7 @@ function renderLegendTickets(){
   const card=shopCard(root,sp.name+'门票',loc.name+' · '+coinLabel(ticket.price),done?'已永久解锁':'鱼缸材料 '+have+'/'+materials.length);
   if(done){card.classList.add('ticket-done');continue;}
   const list=document.createElement('div');list.className='ticket-materials';
-  for(const m of materials){const chip=document.createElement('span');chip.classList.toggle('ready',!!m.fish);chip.textContent=(m.fish?'✓ ':'')+species.find(f=>f.id===m.id).name;list.appendChild(chip);}
+  for(const m of materials){const chip=document.createElement('span');chip.classList.toggle('ready',!!m.fish);const lockedOnly=!m.fish&&state.fish.some(f=>f.species===m.id&&f.locked);chip.textContent=(m.fish?'✓ ':lockedOnly?'🔒 ':'')+species.find(f=>f.id===m.id).name;if(lockedOnly){chip.title='已有此鱼，但已锁定，不可用于兑换';}list.appendChild(chip);}
   const row=document.createElement('div');row.className='shop-buttons';const buy=document.createElement('button');buy.type='button';buy.className='primary';buy.textContent='兑换 '+coinLabel(ticket.price);buy.disabled=!canBuyTicket(state,ticket);
   buy.onclick=()=>{if(!canBuyTicket(state,ticket))return;if(!window.confirm('兑换'+sp.name+'门票？将永久消耗鱼缸中所需鱼各一条及 '+coinLabel(ticket.price)+'。'))return;if(!buyLegendTicket(state,ticket))return;rebuildDisplayFish();save();renderShop();$('shopFeedback').textContent='已永久解锁 '+sp.name+' · '+loc.name;};
   row.appendChild(buy);card.append(list,row);
