@@ -64,7 +64,7 @@ html,body{-webkit-text-size-adjust:100%;text-size-adjust:100%;overscroll-behavio
 main{min-width:0;flex:0 1 640px;padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right)}
 header,section,#tank{min-width:0;max-width:100%}
 .stats{grid-template-columns:repeat(3,minmax(0,1fr))}
-.actions{grid-template-columns:minmax(0,1fr)}
+.actions{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
 button{min-width:0;touch-action:manipulation}
 .name-row input{font-size:16px}
 canvas{touch-action:none}
@@ -319,7 +319,7 @@ canvas{touch-action:none}
 .shop-buttons{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:10px}.shop-buttons button{padding:9px 4px}
 .shop-buttons button:disabled{opacity:.48;cursor:default;transform:none}
 #shopFeedback{min-height:16px;margin:12px 0 0;font-size:12px;color:#fff0bd}
-.shop-section-title{font-size:16px;color:#fff6c8;margin:18px 0 10px}.ticket-note{font-size:12px;color:#d4e4d7;line-height:1.5}.ticket-materials{display:flex;flex-wrap:wrap;gap:4px;margin:8px 0}.ticket-materials span{font-size:11px;padding:4px 6px;border:1px solid #789fa9;background:#183948;color:#e0a79a}.ticket-materials span.ready{color:#b6dfa4;border-color:#8bc8a1}.ticket-done{color:#b6dfa4}.lottery-stats{display:flex;justify-content:space-between;gap:6px;flex-wrap:wrap;margin-top:8px;color:#fff0bd}#lotteryResult{min-height:18px;font-weight:bold;color:#fff0bd}#lotteryOdds{font-size:12px;line-height:1.7;color:#e2e4ce}#lotteryOdds p{margin:8px 0}#lotteryPanel summary{font-size:12px;color:#fff0bd;cursor:pointer}#lotteryDraw:disabled{opacity:.5}#specialChoices label{display:flex;align-items:center;gap:6px;margin:7px 0;font-size:12px;color:#fff6c8}#specialChoices input{width:20px;height:20px;accent-color:#d9b458}#river .river-controls.busy #specialField,#river .river-controls.crabpot #specialField{display:none}
+.shop-section-title{font-size:16px;color:#fff6c8;margin:18px 0 10px}.ticket-note{font-size:12px;color:#d4e4d7;line-height:1.5}.ticket-materials{display:flex;flex-wrap:wrap;gap:4px;margin:8px 0}.ticket-materials span{font-size:11px;padding:4px 6px;border:1px solid #789fa9;background:#183948;color:#e0a79a}.ticket-materials span.ready{color:#b6dfa4;border-color:#8bc8a1}.ticket-done{color:#b6dfa4}.daily-progress{height:8px;background:#102833;border:1px solid #789fa9;margin:8px 0}.daily-progress i{display:block;height:100%;background:#8bc8a1}.lottery-stats{display:flex;justify-content:space-between;gap:6px;flex-wrap:wrap;margin-top:8px;color:#fff0bd}#lotteryResult{min-height:18px;font-weight:bold;color:#fff0bd}#lotteryOdds{font-size:12px;line-height:1.7;color:#e2e4ce}#lotteryOdds p{margin:8px 0}#lotteryPanel summary{font-size:12px;color:#fff0bd;cursor:pointer}#lotteryDraw:disabled{opacity:.5}#specialChoices label{display:flex;align-items:center;gap:6px;margin:7px 0;font-size:12px;color:#fff6c8}#specialChoices input{width:20px;height:20px;accent-color:#d9b458}#river .river-controls.busy #specialField,#river .river-controls.crabpot #specialField{display:none}
 .tackle-slots{margin:0;padding:0;border:0;min-width:0;display:grid;gap:8px}.tackle-slots legend{padding:0;margin-bottom:6px;color:#fff6c8;font-size:13px;font-weight:bold}.tackle-slot select{width:100%;font:inherit;font-size:16px;padding:8px;color:#fff6c8;background:#264453;border:3px solid #6d92a0;border-radius:0;min-height:42px}.tackle-slots:disabled{opacity:.55}#reelTackle{text-align:center;line-height:1.3;overflow-wrap:anywhere;flex:none}
 #tackleField{margin-bottom:10px}#tackleField label{display:block;color:#b5d3d0;font-size:11px;margin-bottom:5px}
 #river .river-controls.busy #tackleField,#river .river-controls.crabpot #tackleField{display:none}
@@ -413,6 +413,7 @@ canvas{touch-action:none}
   </div>
   <div class="actions">
     <button class="primary" id="feed">喂食</button>
+    <button id="dailyOpen" type="button">每日任务</button>
   </div>
 </section>
 
@@ -539,7 +540,8 @@ canvas{touch-action:none}
 <div id="shopPage" class="hidden" aria-hidden="true" inert>
  <header><div><h1>渔具商店</h1><small id="shopCoins">100 G</small></div><button type="button" id="shopBack" class="tag">返回鱼缸</button></header>
  <div class="shop-scroll">
-  <div class="shop-banner"><strong>河畔渔具铺</strong><p>鱼竿按抛竿次数消耗，配件在收线时消耗。40%配件每周每种限购10件，60%配件仅可抽奖。测试地图全部装备免费练习。</p></div>
+  <div class="shop-banner"><strong>河畔渔具铺</strong><p>鱼竿按抛竿次数消耗，配件在收线时消耗。40%配件每周每种限购15件，60%配件仅可抽奖。测试地图全部装备免费练习。</p></div>
+  <h2 class="shop-section-title" id="dailyHeading">每日任务</h2><p class="ticket-note">每日当地时间0点重置。仅正式钓鱼计入，完成后领取金币，逾期未领取的奖励不保留。</p><div id="dailyTasks" class="shop-list"></div>
   <div class="shop-banner" id="lotteryPanel"><strong>幸运抽奖机</strong><p>每小时整点重置 · 每次付费递增 300 G · 免费重抽不递增</p><div class="lottery-stats"><small id="lotteryCount"></small><small id="lotteryReset"></small></div><button class="primary" type="button" id="lotteryDraw" style="width:100%;margin-top:10px"></button><p id="lotteryResult" role="status" aria-live="polite"></p><details><summary>查看所有奖池与概率</summary><div id="lotteryOdds"></div></details></div>
   <h2 class="shop-section-title">鱼竿</h2><div id="shopRods" class="shop-list"></div>
   <h2 class="shop-section-title">钓鱼配件</h2><div id="shopItems" class="shop-list"></div>
@@ -793,7 +795,7 @@ function setTackleSlot(st,items,group,id){
  if(item)st.equippedTackle.push(item.id);
  return true;
 }
-const economy={fishPrices:[16,32,56,96,5000],secondLegendPrice:8000,rodPrices:{light:100,balanced:400},rodUses:{light:100,balanced:100,strong:700,fine:500},weeklyLimit:10,lotteryBase:300,crabCooldown:600000,staminaCap:300,staminaStep:360000};
+const economy={fishPrices:[16,32,56,96,5000],secondLegendPrice:8000,rodPrices:{light:100,balanced:400},rodUses:{light:100,balanced:100,strong:700,fine:500},weeklyLimit:15,lotteryBase:300,crabCooldown:600000,staminaCap:300,staminaStep:360000};
 const specialItems=[{id:'legend_bait',name:'传说鱼饵',desc:'下次抛竿必定遇到当前地图已解锁的随机传说鱼，仍需完成捕获。'},{id:'sure_hook',name:'必中鱼钩',desc:'下次抛竿必定成功，无需收线。'}];
 const starterLegendTicket='angler',starterTicketPity=50,starterTicketWeight=1;
 const lotteryPools=[
@@ -821,7 +823,25 @@ function refreshStamina(st,now=Date.now()){
  if(gain>0){st.stamina=Math.min(economy.staminaCap,st.stamina+gain);st.staminaTick=st.stamina>=economy.staminaCap?now:st.staminaTick+gain*economy.staminaStep;}
 }
 function spendStamina(st,now=Date.now()){refreshStamina(st,now);if(st.stamina<1)return false;st.stamina--;return true;}
+const dailyTasks=[{id:'catches',name:'成功捕获10条鱼',target:10,reward:100},{id:'casts',name:'正式抛竿30次',target:30,reward:200},{id:'tier3',name:'成功捕获3条Lv.3鱼',target:3,reward:150}];
+function refreshDaily(st,now=Date.now()){
+ const day=localDayKey(new Date(now));
+ if(!st.daily||typeof st.daily.day!=='string'||day>st.daily.day)st.daily={day,counts:{},claimed:[]};
+ if(!st.daily.counts||typeof st.daily.counts!=='object')st.daily.counts={};
+ if(!Array.isArray(st.daily.claimed))st.daily.claimed=[];
+ for(const t of dailyTasks)st.daily.counts[t.id]=Math.min(t.target,safeStock(st.daily.counts[t.id]));
+}
+function recordDailyCast(st,locId,now=Date.now()){
+ if(locId==='test'||locId==='crabpot')return;refreshDaily(st,now);st.daily.counts.casts=Math.min(30,st.daily.counts.casts+1);
+}
+function recordDailyCatch(st,sp,locId,now=Date.now()){
+ if(locId==='test'||locId==='crabpot')return;refreshDaily(st,now);st.daily.counts.catches=Math.min(10,st.daily.counts.catches+1);if(fishDifficultyLevel(sp)===3)st.daily.counts.tier3=Math.min(3,st.daily.counts.tier3+1);
+}
+function claimDaily(st,id,now=Date.now()){
+ refreshDaily(st,now);const t=dailyTasks.find(t=>t.id===id);if(!t||st.daily.claimed.includes(id)||st.daily.counts[id]<t.target)return false;st.daily.claimed.push(id);addStock(st,'coins',t.reward);return true;
+}
 function refreshEconomy(st,now=Date.now()){
+ refreshDaily(st,now);
  refreshStamina(st,now);
  const h=Math.floor(now/3600000),week=weekKey(new Date(now));
  if(!st.lottery||!Number.isSafeInteger(st.lottery.hour)||h>st.lottery.hour)st.lottery={hour:h,count:0};
@@ -979,6 +999,7 @@ resize();window.addEventListener('resize',resize);if(window.ResizeObserver)new R
 function renderStamina(){refreshStamina(state);const label='体力 '+state.stamina+'/'+economy.staminaCap;$('homeStamina').textContent=label;$('fishingStamina').textContent=selectedLocation.id==='test'?'练习免费 · 不消耗体力':label+' · 每6分钟恢复1点';}
 function update(){
   $('count').textContent='去钓鱼';
+  refreshDaily(state);const ready=dailyTasks.filter(t=>state.daily.counts[t.id]>=t.target&&!state.daily.claimed.includes(t.id)).length;$('dailyOpen').textContent='每日任务'+(ready?' ('+ready+')':'');
   $('homeCoins').textContent=coinLabel(state.coins);$('shopCoins').textContent='余额 '+coinLabel(state.coins);renderStamina();
   $('riverCapacity').textContent=state.fish.length+' 条小鱼 · 容量 '+usedSpace()+' / '+CAPACITY;
   $('mapCapacity').textContent=$('riverCapacity').textContent;
@@ -1184,6 +1205,7 @@ canvas.addEventListener('pointerdown',e=>{
   for(let i=displayFish.length-1;i>=0;i--){if(fishHit(displayFish[i],x,y)){openFishInfo(displayFish[i].record.id);save();return;}}
 });
 $('feed').onclick=()=>feedAt(logicalW*.5,logicalH*.18);
+$('dailyOpen').onclick=()=>{showFishingScreen('shop');if(!$('shopPage').classList.contains('hidden'))$('dailyHeading').scrollIntoView({block:'start'});};
 // Use the same aquarium state and capacity rules for river catches.
 let selectedRod=rods.find(r=>r.id===state.rodId&&rodAvailable(r))||rods[0];
 let practiceRodId=state.rodId||'fine';const practiceTackle={tackle:Object.fromEntries(tackleItems.map(i=>[i.id,1])),equippedTackle:[...state.equippedTackle]};
@@ -1280,8 +1302,16 @@ function renderLegendTickets(){
   row.appendChild(buy);card.append(list,row);
  }
 }
+function renderDailyTasks(){
+ refreshDaily(state);const root=$('dailyTasks');root.replaceChildren();
+ for(const t of dailyTasks){const count=state.daily.counts[t.id],done=state.daily.claimed.includes(t.id);
+  const card=shopCard(root,t.name,'奖励 '+coinLabel(t.reward),done?'已领取':'今日进度 '+count+'/'+t.target);
+  const track=document.createElement('div');track.className='daily-progress';const fill=document.createElement('i');fill.style.width=(100*count/t.target)+'%';track.appendChild(fill);
+  const row=document.createElement('div');row.className='shop-buttons';const b=document.createElement('button');b.type='button';b.className='primary';b.textContent=done?'已领取':'领取 '+coinLabel(t.reward);b.disabled=done||count<t.target;b.onclick=()=>{if(claimDaily(state,t.id)){save();renderShop();showToast('任务奖励 '+coinLabel(t.reward));}else renderDailyTasks();};row.appendChild(b);card.append(track,row);
+ }
+}
 function renderShop(){
- refreshEconomy(state);renderLottery();renderLotteryOdds();renderLegendTickets();
+ refreshEconomy(state);renderDailyTasks();renderLottery();renderLotteryOdds();renderLegendTickets();
  $('shopCoins').textContent='余额 '+coinLabel(state.coins);
  const rr=$('shopRods');rr.replaceChildren();
  for(const rod of rods){const price=economy.rodPrices[rod.id];const card=shopCard(rr,'Lv.'+rod.level+' '+rod.name,rod.level===1?'永久免费':price?'每组'+economy.rodUses[rod.id]+'次 · 抛竿消耗1次':'抽奖获取 · 每组'+economy.rodUses[rod.id]+'次'+(rod.level===5?' · 限时任务专用（待开放）':''),rod.level===1?'无限次数':'剩余 '+state.rodStock[rod.id]+' 次');if(price){const row=document.createElement('div');row.className='shop-buttons';const b=document.createElement('button');b.type='button';b.className='primary';b.textContent='购买 '+coinLabel(price);b.disabled=state.coins<price;b.onclick=()=>{if(state.coins<price)return;state.coins-=price;addStock(state.rodStock,rod.id,economy.rodUses[rod.id]);save();renderShop();$('shopFeedback').textContent='已购买 '+rod.name+' ×'+economy.rodUses[rod.id]+'次';};row.appendChild(b);card.appendChild(row);}}
@@ -1852,7 +1882,7 @@ $('escapeRodSelect').onchange=e=>{if(!e.target.disabled&&!fishingSession)setRod(
 
 function finishFishing(sp,locId){
  if(!sp||state.pendingCatch)return;
- resetFishing();tickState();if(locId!=='test')rememberSpecies(sp.id);
+ resetFishing();tickState();if(locId!=='test')rememberSpecies(sp.id);recordDailyCatch(state,sp,locId);
  const fish=createFish(undefined,Date.now(),sp);
  state.pendingCatch={fish,location:locId};
  fishingFeedback('');renderCatchReview();showFishingScreen('catch');
@@ -1876,7 +1906,7 @@ function startFishing(){
  renderRod();const practice=locId==='test',rod=selectedRod;
  if(!practice&&!rodAvailable(rod)){fishingFeedback('鱼竿次数不足，请更换鱼竿。');return;}
  const special=practice?[]:state.armedSpecial.filter(id=>state.specialStock[id]>0&&(id!=='legend_bait'||unlockedLegends(locId).length>0));
- if(!practice){if(!spendStamina(state)){fishingFeedback('体力不足，每6分钟恢复1点。');return;}if(rod.level>1)state.rodStock[rod.id]--;for(const id of special)state.specialStock[id]--;state.armedSpecial=[];save();}
+ if(!practice){if(!spendStamina(state)){fishingFeedback('体力不足，每6分钟恢复1点。');return;}recordDailyCast(state,locId);if(rod.level>1)state.rodStock[rod.id]--;for(const id of special)state.specialStock[id]--;state.armedSpecial=[];save();}
  fishingSession={phase:'cast',elapsed:0,wait:rand(2,5),locId,rod,sp:null,special};
  $('locationControls').classList.add('busy');$('locationControls').scrollTop=0;
  $('castRod').textContent='等待咬钩…';$('riverBackTop').textContent='放弃钓鱼';
