@@ -121,6 +121,7 @@ canvas{touch-action:none}
 .catalog-filters{padding:12px 14px 10px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:7px;background:#183948;border-bottom:3px solid #294c59}
 .catalog-filters input,.catalog-filters select{width:100%;min-width:0;font:inherit;font-size:16px;padding:9px 6px;color:#fff6c8;background:#264453;border:2px solid #6d92a0;border-radius:0;touch-action:manipulation}
 .catalog-filters input::placeholder{color:#b5d3d0}
+#catalogSearch{grid-column:1/-1}
 .catalog-scroll{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;padding:12px 14px 20px}
 .catalog-count{font-size:12px;color:#b5d3d0;margin:0 0 12px;line-height:1.5}
 .catalog-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
@@ -421,11 +422,12 @@ canvas{touch-action:none}
  <div id="catalogFilters" class="catalog-filters">
   <input type="search" id="catalogSearch" placeholder="搜索鱼种" aria-label="搜索鱼种名称" autocomplete="off">
   <select id="catalogFilter" aria-label="按捕获地点筛选"><option value="all">全部地点</option></select>
+  <select id="catalogLevelFilter" aria-label="按钓鱼难度等级筛选"><option value="all">全部等级</option><option value="1">Lv.1 简单</option><option value="2">Lv.2 普通</option><option value="3">Lv.3 困难</option><option value="4">Lv.4 极难</option><option value="5">Lv.5 传说</option><option value="crabpot">蟹笼生物</option></select>
  </div>
  <div id="catalogList" class="catalog-scroll">
   <p id="catalogCount" class="catalog-count" aria-live="polite"></p>
   <div id="catalogGrid" class="catalog-grid"></div>
-  <p id="catalogEmpty" class="catalog-empty hidden">没有找到对应鱼种，试试其他名称或地点。</p>
+  <p id="catalogEmpty" class="catalog-empty hidden">没有找到对应鱼种，试试其他名称、地点或等级。</p>
  </div>
  <div id="catalogDetail" class="catalog-detail hidden">
   <div class="catalog-hero"><canvas id="catalogArt" width="240" height="120" aria-label="物种像素外观"></canvas><h2 id="catalogName"></h2><small id="catalogCategory"></small></div>
@@ -1391,10 +1393,10 @@ function catalogCategory(sp){
  if(sp.habitats.includes('submarine')&&catalogPlaces(sp).length===1)return '夜市水生生物';
  return '普通水生生物';
 }
-function catalogResults(query,location){
+function catalogResults(query,location,level='all'){
  const q=String(query||'').trim().toLowerCase().replace(/[_\s-]/g,'');
  const allowed=location==='all'?null:new Set(poolFor(location).map(sp=>sp.id));
- return species.filter(sp=>(!allowed||allowed.has(sp.id))&&(!q||(sp.name+sp.id).toLowerCase().replace(/[_\s-]/g,'').includes(q)));
+ return species.filter(sp=>(!allowed||allowed.has(sp.id))&&(level==='all'||(level==='crabpot'?sp.habitats.includes('crabpot'):!sp.habitats.includes('crabpot')&&fishDifficultyLevel(sp)===Number(level)))&&(!q||(sp.name+sp.id).toLowerCase().replace(/[_\s-]/g,'').includes(q)));
 }
 let catalogSelected=null,catalogScroll=0,lastCatalogFrame=-1;
 function paintCatalogSprite(canvas,sp,phase=0){
@@ -1405,7 +1407,7 @@ function paintCatalogSprite(canvas,sp,phase=0){
  sc.drawImage(art,Math.floor((canvas.width-w)/2),Math.floor((canvas.height-h)/2),w,h);
 }
 function renderCatalog(){
- const list=catalogResults($('catalogSearch').value,$('catalogFilter').value);
+ const list=catalogResults($('catalogSearch').value,$('catalogFilter').value,$('catalogLevelFilter').value);
  const grid=$('catalogGrid'),fragment=document.createDocumentFragment();
  $('catalogCount').textContent='显示 '+list.length+' / '+species.length+' 种 · 全部可查看';
  $('catalogEmpty').classList.toggle('hidden',list.length!==0);
@@ -1427,7 +1429,7 @@ function openCatalogDetail(id){
  $('catalogArtNote').textContent=artDescription(sp);lastCatalogFrame=-1;
 
  $('catalogLength').textContent=sp.min.toFixed(2)+'–'+sp.max.toFixed(2)+' 米';
- $('catalogDifficulty').textContent=sp.habitats.includes('crabpot')&&sp.habitats.every(h=>h==='crabpot')?'蟹笼收取 · 无需钓鱼':difficultyLabel(sp);
+ $('catalogDifficulty').textContent=sp.habitats.includes('crabpot')?'蟹笼收取 · 无需钓鱼':difficultyLabel(sp);
  const locs=$('catalogLocations');locs.replaceChildren();
  if(isLegendary(sp)){const chip=document.createElement('span');chip.textContent='未知';locs.appendChild(chip);}
  else for(const loc of catalogPlaces(sp)){const chip=document.createElement('span');chip.textContent=loc.name;locs.appendChild(chip);}
@@ -1446,6 +1448,7 @@ function showCatalogList(){
 for(const loc of fishingLocations){if(loc.id==='test')continue;const option=document.createElement('option');option.value=loc.id;option.textContent=loc.name;$('catalogFilter').appendChild(option);}
 $('catalogSearch').addEventListener('input',()=>{catalogScroll=0;renderCatalog();$('catalogList').scrollTop=0;});
 $('catalogFilter').addEventListener('change',()=>{catalogScroll=0;renderCatalog();$('catalogList').scrollTop=0;});
+$('catalogLevelFilter').addEventListener('change',()=>{catalogScroll=0;renderCatalog();$('catalogList').scrollTop=0;});
 $('catalogOpen').onclick=()=>{catalogScroll=0;renderCatalog();showCatalogList();showFishingScreen('catalog');};
 $('catalogBack').onclick=()=>{if(catalogSelected)showCatalogList();else{showFishingScreen('tank');$('catalogOpen').focus({preventScroll:true});}};
 $('catalogDetailBack').onclick=showCatalogList;
