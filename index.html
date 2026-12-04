@@ -318,7 +318,7 @@ canvas{touch-action:none}
 .shop-item small{color:#b5d3d0;font-size:11px}.shop-price{color:#f6d685;font-weight:bold}
 .shop-buttons{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:10px}.shop-buttons button{padding:9px 4px}
 .shop-buttons button:disabled{opacity:.48;cursor:default;transform:none}
-#shopFeedback{min-height:16px;margin:12px 0 0;font-size:12px;color:#fff0bd}
+#shopFeedback{flex:none;margin:0;padding:10px 12px;border-top:2px solid #789fa9;background:#203b46;font-size:12px;color:#fff0bd}#shopFeedback:empty{display:none}.shop-menu{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.shop-menu button{min-width:0;min-height:110px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;background:#264453;border:3px solid #789fa9;box-shadow:0 4px 0 #0d2129;padding:10px 5px;text-align:center;color:#fff6c8;touch-action:manipulation}.shop-menu button strong{font-size:15px}.shop-menu button small{font-size:11px;color:#b5d3d0;line-height:1.4}.shop-menu-icon{font-size:28px;line-height:1.2}.shop-view>.ticket-note{margin:0 0 12px}
 .shop-section-title{font-size:16px;color:#fff6c8;margin:18px 0 10px}.ticket-note{font-size:12px;color:#d4e4d7;line-height:1.5}.ticket-materials{display:flex;flex-wrap:wrap;gap:4px;margin:8px 0}.ticket-materials span{font-size:11px;padding:4px 6px;border:1px solid #789fa9;background:#183948;color:#e0a79a}.ticket-materials span.ready{color:#b6dfa4;border-color:#8bc8a1}.ticket-done{color:#b6dfa4}.daily-progress{height:8px;background:#102833;border:1px solid #789fa9;margin:8px 0}.daily-progress i{display:block;height:100%;background:#8bc8a1}.lottery-stats{display:flex;justify-content:space-between;gap:6px;flex-wrap:wrap;margin-top:8px;color:#fff0bd}#lotteryResult{min-height:18px;font-weight:bold;color:#fff0bd}#lotteryOdds{font-size:12px;line-height:1.7;color:#e2e4ce}#lotteryOdds p{margin:8px 0}#lotteryPanel summary{font-size:12px;color:#fff0bd;cursor:pointer}#lotteryDraw:disabled{opacity:.5}#specialChoices label{display:flex;align-items:center;gap:6px;margin:7px 0;font-size:12px;color:#fff6c8}#specialChoices input{width:20px;height:20px;accent-color:#d9b458}#river .river-controls.busy #specialField,#river .river-controls.crabpot #specialField{display:none}
 .tackle-slots{margin:0;padding:0;border:0;min-width:0;display:grid;gap:8px}.tackle-slots legend{padding:0;margin-bottom:6px;color:#fff6c8;font-size:13px;font-weight:bold}.tackle-slot select{width:100%;font:inherit;font-size:16px;padding:8px;color:#fff6c8;background:#264453;border:3px solid #6d92a0;border-radius:0;min-height:42px}.tackle-slots:disabled{opacity:.55}#reelTackle{text-align:center;line-height:1.3;overflow-wrap:anywhere;flex:none}
 #tackleField{margin-bottom:10px}#tackleField label{display:block;color:#b5d3d0;font-size:11px;margin-bottom:5px}
@@ -538,17 +538,26 @@ canvas{touch-action:none}
   </div>
 </div>
 <div id="shopPage" class="hidden" aria-hidden="true" inert>
- <header><div><h1>渔具商店</h1><small id="shopCoins">100 G</small></div><button type="button" id="shopBack" class="tag">返回鱼缸</button></header>
- <div class="shop-scroll">
-  <div class="shop-banner"><strong>河畔渔具铺</strong><p>鱼竿按抛竿次数消耗，配件在收线时消耗。40%配件每周每种限购15件，60%配件仅可抽奖。测试地图全部装备免费练习。</p></div>
-  <h2 class="shop-section-title" id="dailyHeading">每日任务</h2><p class="ticket-note">每日当地时间0点重置。仅正式钓鱼计入，完成后领取金币，逾期未领取的奖励不保留。</p><div id="dailyTasks" class="shop-list"></div>
-  <div class="shop-banner" id="lotteryPanel"><strong>幸运抽奖机</strong><p>每小时整点重置 · 每次付费递增 300 G · 免费重抽不递增</p><div class="lottery-stats"><small id="lotteryCount"></small><small id="lotteryReset"></small></div><button class="primary" type="button" id="lotteryDraw" style="width:100%;margin-top:10px"></button><p id="lotteryResult" role="status" aria-live="polite"></p><details><summary>查看所有奖池与概率</summary><div id="lotteryOdds"></div></details></div>
-  <h2 class="shop-section-title">鱼竿</h2><div id="shopRods" class="shop-list"></div>
-  <h2 class="shop-section-title">钓鱼配件</h2><div id="shopItems" class="shop-list"></div>
-  <h2 class="shop-section-title">传说鱼门票</h2><p class="ticket-note">永久解锁指定水域的传说鱼。兑换将消耗鱼缸里的对应鱼和金币；二代需要先解锁初代。</p><div id="shopTickets" class="shop-list"></div>
-  <h2 class="shop-section-title">特殊道具库存</h2><div id="shopSpecial" class="shop-list"></div>
-  <p id="shopFeedback" role="status" aria-live="polite"></p>
+ <header><div><h1 id="shopTitle">渔具商店</h1><small id="shopCoins">100 G</small></div><button type="button" id="shopBack" class="tag">返回鱼缸</button></header>
+ <div class="shop-scroll" id="shopScroll">
+  <div class="shop-view" data-shop-view="menu">
+   <div class="shop-banner"><strong>河畔渔具铺</strong><p>请选择要进入的功能。</p></div>
+   <div class="shop-menu">
+    <button type="button" data-shop-target="lottery"><span class="shop-menu-icon" aria-hidden="true">🎰</span><strong>幸运抽奖机</strong><small>抽取稀有奖励</small></button>
+    <button type="button" data-shop-target="rods"><span class="shop-menu-icon" aria-hidden="true">🎣</span><strong>鱼竿商店</strong><small>购买与查看库存</small></button>
+    <button type="button" data-shop-target="tackle"><span class="shop-menu-icon" aria-hidden="true">⚙️</span><strong>钓鱼配件</strong><small>购买、装备与卸下</small></button>
+    <button type="button" data-shop-target="tickets"><span class="shop-menu-icon" aria-hidden="true">🎟️</span><strong>传说鱼门票</strong><small id="shopTicketSummary">永久解锁指定鱼种</small></button>
+    <button type="button" data-shop-target="special"><span class="shop-menu-icon" aria-hidden="true">✨</span><strong>特殊道具</strong><small id="shopSpecialSummary">查看稀有道具库存</small></button>
+   </div>
+  </div>
+  <div class="shop-view hidden" data-shop-view="lottery" aria-hidden="true" inert><div class="shop-banner" id="lotteryPanel"><strong>幸运抽奖机</strong><p>每小时整点重置 · 每次付费递增 300 G · 免费重抽不递增</p><div class="lottery-stats"><small id="lotteryCount"></small><small id="lotteryReset"></small></div><button class="primary" type="button" id="lotteryDraw" style="width:100%;margin-top:10px"></button><p id="lotteryResult" role="status" aria-live="polite"></p><details><summary>查看所有奖池与概率</summary><div id="lotteryOdds"></div></details></div></div>
+  <div class="shop-view hidden" data-shop-view="rods" aria-hidden="true" inert><p class="ticket-note">鱼竿按正式抛竿次数消耗，测试地图免费练习。5级鱼竿仅用于未来限时任务。</p><div id="shopRods" class="shop-list"></div></div>
+  <div class="shop-view hidden" data-shop-view="tackle" aria-hidden="true" inert><p class="ticket-note">配件在收线时消耗。40%配件每周每种限购15件，60%配件仅可抽奖。同类配件只能装备一种。</p><div id="shopItems" class="shop-list"></div></div>
+  <div class="shop-view hidden" data-shop-view="tickets" aria-hidden="true" inert><p class="ticket-note">永久解锁指定水域的传说鱼。兑换将消耗鱼缸里的对应鱼和金币；二代需要先解锁初代。</p><div id="shopTickets" class="shop-list"></div></div>
+  <div class="shop-view hidden" data-shop-view="special" aria-hidden="true" inert><p class="ticket-note">特殊道具仅可抽奖获得。在钓鱼界面选择使用。</p><div id="shopSpecial" class="shop-list"></div></div>
+  <div class="shop-view hidden" data-shop-view="daily" aria-hidden="true" inert><p class="ticket-note">每日当地时间0点重置。仅正式钓鱼计入，完成后领取金币，逾期未领取的奖励不保留。</p><div id="dailyTasks" class="shop-list"></div></div>
  </div>
+ <p id="shopFeedback" role="status" aria-live="polite"></p>
 </div>
 <div id="escapeReview" class="hidden" aria-hidden="true" inert>
  <header><div><h1 id="escapeHeading" tabindex="-1">钓鱼失败</h1><small id="escapeLocation"></small></div><span class="tag">已逃脱</span></header>
@@ -1205,7 +1214,7 @@ canvas.addEventListener('pointerdown',e=>{
   for(let i=displayFish.length-1;i>=0;i--){if(fishHit(displayFish[i],x,y)){openFishInfo(displayFish[i].record.id);save();return;}}
 });
 $('feed').onclick=()=>feedAt(logicalW*.5,logicalH*.18);
-$('dailyOpen').onclick=()=>{showFishingScreen('shop');if(!$('shopPage').classList.contains('hidden'))$('dailyHeading').scrollIntoView({block:'start'});};
+$('dailyOpen').onclick=()=>openShopView('daily');
 // Use the same aquarium state and capacity rules for river catches.
 let selectedRod=rods.find(r=>r.id===state.rodId&&rodAvailable(r))||rods[0];
 let practiceRodId=state.rodId||'fine';const practiceTackle={tackle:Object.fromEntries(tackleItems.map(i=>[i.id,1])),equippedTackle:[...state.equippedTackle]};
@@ -1307,15 +1316,25 @@ function renderDailyTasks(){
  for(const t of dailyTasks){const count=state.daily.counts[t.id],done=state.daily.claimed.includes(t.id);
   const card=shopCard(root,t.name,'奖励 '+coinLabel(t.reward),done?'已领取':'今日进度 '+count+'/'+t.target);
   const track=document.createElement('div');track.className='daily-progress';const fill=document.createElement('i');fill.style.width=(100*count/t.target)+'%';track.appendChild(fill);
-  const row=document.createElement('div');row.className='shop-buttons';const b=document.createElement('button');b.type='button';b.className='primary';b.textContent=done?'已领取':'领取 '+coinLabel(t.reward);b.disabled=done||count<t.target;b.onclick=()=>{if(claimDaily(state,t.id)){save();renderShop();showToast('任务奖励 '+coinLabel(t.reward));}else renderDailyTasks();};row.appendChild(b);card.append(track,row);
+  const row=document.createElement('div');row.className='shop-buttons';const b=document.createElement('button');b.type='button';b.className='primary';b.textContent=done?'已领取':'领取 '+coinLabel(t.reward);b.disabled=done||count<t.target;b.onclick=()=>{if(claimDaily(state,t.id)){save();renderShop();$('shopFeedback').textContent='已领取任务奖励 '+coinLabel(t.reward);}else renderDailyTasks();};row.appendChild(b);card.append(track,row);
  }
 }
 function renderShop(){
- refreshEconomy(state);renderDailyTasks();renderLottery();renderLotteryOdds();renderLegendTickets();
+ refreshEconomy(state);
+ $('shopTicketSummary').textContent='已解锁 '+state.legendUnlocked.length+' / '+legendTickets.length;
+ $('shopSpecialSummary').textContent='库存 '+specialItems.reduce((n,i)=>n+safeStock(state.specialStock[i.id]),0)+' 件';
+ if(shopView==='daily')renderDailyTasks();
+ if(shopView==='lottery'){renderLottery();renderLotteryOdds();}
+ if(shopView==='tickets')renderLegendTickets();
  $('shopCoins').textContent='余额 '+coinLabel(state.coins);
+ if(shopView==='rods'){
  const rr=$('shopRods');rr.replaceChildren();
  for(const rod of rods){const price=economy.rodPrices[rod.id];const card=shopCard(rr,'Lv.'+rod.level+' '+rod.name,rod.level===1?'永久免费':price?'每组'+economy.rodUses[rod.id]+'次 · 抛竿消耗1次':'抽奖获取 · 每组'+economy.rodUses[rod.id]+'次'+(rod.level===5?' · 限时任务专用（待开放）':''),rod.level===1?'无限次数':'剩余 '+state.rodStock[rod.id]+' 次');if(price){const row=document.createElement('div');row.className='shop-buttons';const b=document.createElement('button');b.type='button';b.className='primary';b.textContent='购买 '+coinLabel(price);b.disabled=state.coins<price;b.onclick=()=>{if(state.coins<price)return;state.coins-=price;addStock(state.rodStock,rod.id,economy.rodUses[rod.id]);save();renderShop();$('shopFeedback').textContent='已购买 '+rod.name+' ×'+economy.rodUses[rod.id]+'次';};row.appendChild(b);card.appendChild(row);}}
+ }
+ if(shopView==='special'){
  const sr=$('shopSpecial');sr.replaceChildren();for(const item of specialItems)shopCard(sr,item.name,item.desc,'库存 '+state.specialStock[item.id]+' 件 · 仅抽奖获取');
+ }
+ if(shopView!=='tackle')return;
  const root=$('shopItems');root.replaceChildren();
  for(const item of tackleItems){
   const card=document.createElement('article');card.className='shop-item';
@@ -1339,8 +1358,18 @@ function renderShop(){
   row.append(buy,equip);card.appendChild(row);root.appendChild(card);
  }
 }
-$('shopOpen').onclick=()=>{$('shopFeedback').textContent='';showFishingScreen('shop');};
-$('shopBack').onclick=()=>showFishingScreen('tank');
+const shopTitles={menu:'渔具商店',lottery:'幸运抽奖机',rods:'鱼竿商店',tackle:'钓鱼配件',tickets:'传说鱼门票',special:'特殊道具',daily:'每日任务'};
+let shopView='menu';
+function setShopView(view){
+ if(!Object.prototype.hasOwnProperty.call(shopTitles,view))return;
+ shopView=view;$('shopTitle').textContent=shopTitles[view];$('shopBack').textContent=view==='menu'||view==='daily'?'返回鱼缸':'返回商店';
+ for(const panel of $('shopScroll').querySelectorAll('[data-shop-view]')){const active=panel.dataset.shopView===view;panel.classList.toggle('hidden',!active);panel.setAttribute('aria-hidden',String(!active));panel.inert=!active;}
+ $('shopFeedback').textContent='';$('shopScroll').scrollTop=0;
+}
+function openShopView(view){setShopView(view);showFishingScreen('shop');}
+for(const button of $('shopScroll').querySelectorAll('[data-shop-target]'))button.onclick=()=>{setShopView(button.dataset.shopTarget);renderShop();$('shopBack').focus({preventScroll:true});};
+$('shopOpen').onclick=()=>openShopView('menu');
+$('shopBack').onclick=()=>{if(shopView==='menu'||shopView==='daily'){showFishingScreen('tank');return;}setShopView('menu');renderShop();$('shopBack').focus({preventScroll:true});};
 
 
 function setRod(id){
