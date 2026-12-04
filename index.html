@@ -1108,7 +1108,7 @@ function remainingDays(f){return Math.max(5,Math.ceil((f.expireAt-Date.now())/DA
 function hungerText(f){const ratio=fishRatio(f);if(ratio>=1)return '吃饱了';if(ratio>=.7)return '有点撑';if(ratio>=.35)return '还想再吃';return '很饿';}
 function mealStatus(f){const need=mealNeeded(f.size),eat=clamp(Math.floor(f.meal||0),0,need);return {need,eat,left:Math.max(0,need-eat),percent:Math.round(eat/need*100)}}
 let displayFish=[],food=[],bubbles=[],W=300,H=420,SCALE=2,logicalW=150,logicalH=210;
-function tankWaterTop(id=currentDecorTank){return id==='lake'?Math.ceil(logicalH*.2):id==='pond'?Math.ceil(logicalH*.25):0;}
+function tankWaterTop(id=currentDecorTank){return id==='lake'?Math.ceil(logicalH*.2):(id==='pond'||id==='ocean')?Math.ceil(logicalH*.25):0;}
 function newDisplayFish(record){return {record,x:rand(20,130),y:tankWaterTop(record.birthLocation)>0?rand(tankWaterTop(record.birthLocation)+20,Math.max(tankWaterTop(record.birthLocation)+21,logicalH-35)):rand(20,145),vx:Math.random()<.5?-1:1,vy:rand(-.15,.15),speed:rand(9.5,10.5)*personalityOf(record).speed,turn:rand(2,6)*personalityOf(record).turn,frame:Math.random()<.5?0:1,p:rand(0,9999)}}
 const tankFood=new Map(),fishMotionCache=new Map();
 function rebuildDisplayFish(){for(const f of displayFish)fishMotionCache.set(f.record.id,f);const live=new Set(state.fish.map(f=>f.id));for(const id of fishMotionCache.keys())if(!live.has(id))fishMotionCache.delete(id);displayFish=tankFish().map(rec=>{const ex=fishMotionCache.get(rec.id);if(ex){ex.record=rec;return ex;}const df=newDisplayFish(rec);fishMotionCache.set(rec.id,df);return df;});}
@@ -1386,7 +1386,99 @@ function paintPondHabitat(c,w,h,b){
  c.imageSmoothingEnabled=false;c.drawImage(pondHabitatCache.get(b.id),0,0,w,h);
 }
 
+
+/* Coast: crisp 240x320 pixel-art beach, lighthouse, reefs and clear water. */
+const oceanHabitatCache=new Map();
+function paintOceanHabitat(c,w,h,b){
+ if(!oceanHabitatCache.has(b.id)){
+  const tile=document.createElement('canvas');tile.width=240;tile.height=320;
+  const g=tile.getContext('2d');g.imageSmoothingEnabled=false;
+  const r=(x,y,ww,hh,col)=>{g.fillStyle=col;g.fillRect(Math.round(x),Math.round(y),Math.round(ww),Math.round(hh));};
+  const shape=(pts,col)=>{for(let y=0;y<320;y++){const xs=[];for(let i=0,j=pts.length-1;i<pts.length;j=i++){const [ax,ay]=pts[j],[bx,by]=pts[i];if((ay>y)!==(by>y))xs.push(ax+(y-ay)*(bx-ax)/(by-ay));}xs.sort((a,b)=>a-b);for(let i=0;i+1<xs.length;i+=2){const x=Math.floor(xs[i]);r(x,y,Math.ceil(xs[i+1])-x,1,col);}}};
+  const rock=(x,y,n,moss=false)=>{
+   shape([[x,y],[x+n*.08,y-n*.36],[x+n*.32,y-n*.73],[x+n*.66,y-n*.79],[x+n*.87,y-n*.52],[x+n,y]],'#23425d');
+   shape([[x+n*.08,y-n*.36],[x+n*.32,y-n*.73],[x+n*.66,y-n*.79],[x+n*.87,y-n*.52],[x+n*.53,y-n*.46],[x+n*.24,y-n*.46]],'#7a9fb3');
+   shape([[x+n*.08,y-n*.36],[x+n*.24,y-n*.46],[x+n*.53,y-n*.46],[x+n*.40,y],[x,y]],'#426c8b');
+   shape([[x+n*.53,y-n*.46],[x+n*.87,y-n*.52],[x+n,y],[x+n*.40,y]],'#325875');
+   r(x+n*.34,y-n*.73,n*.22,2,'#c0d5d7');
+   if(moss){shape([[x+n*.23,y-n*.59],[x+n*.32,y-n*.73],[x+n*.66,y-n*.79],[x+n*.78,y-n*.64],[x+n*.60,y-n*.62],[x+n*.44,y-n*.65]],'#8eaf62');r(x+n*.37,y-n*.73,n*.22,2,'#c6dc87');}
+  };
+  // Bright sky, block clouds and distant coastal islands.
+  for(let i=0;i<4;i++)r(0,i*16,240,16,['#2598de','#40ade5','#66c2e9','#9bddeb'][i]);
+  const cloud=(x,y,n)=>{shape([[x,y],[x+3,y-4],[x+8,y-4],[x+11,y-10],[x+18,y-12],[x+23,y-8],[x+28,y-8],[x+32,y-2],[x+n,y],[x+n,y+4],[x,y+4]],'#b3e1ee');shape([[x+4,y],[x+12,y-8],[x+18,y-12],[x+23,y-8],[x+28,y-7],[x+30,y-2],[x+n-4,y]],'#eef8f6');};
+  cloud(40,33,38);cloud(94,27,48);cloud(145,43,38);cloud(190,29,36);
+  shape([[54,59],[71,48],[82,49],[94,41],[107,49],[122,48],[140,59]],'#468c9b');
+  shape([[60,59],[77,51],[90,47],[98,44],[109,54],[124,55],[137,59]],'#4a9d84');
+  r(0,59,240,21,'#147ea7');
+  // Sandy left beach and a rocky lighthouse headland.
+  shape([[0,38],[15,43],[31,51],[45,60],[76,68],[55,76],[0,79]],'#d9bf8c');
+  shape([[0,48],[19,51],[36,59],[63,65],[74,68],[53,70],[19,63],[0,61]],'#f7dfaa');
+  shape([[0,32],[21,35],[33,42],[43,53],[28,50],[17,45],[0,43]],'#559c51');
+  rock(3,73,20);rock(44,71,25);rock(24,63,13);
+  shape([[240,36],[224,42],[210,44],[200,54],[183,61],[173,70],[240,75]],'#4e6c81');
+  shape([[240,36],[224,42],[210,44],[200,54],[183,61],[202,56],[220,50],[240,46]],'#80b45a');
+  for(const [x,y,n] of [[176,73,24],[196,68,25],[216,66,28],[230,73,20]])rock(x,y,n);
+  // Lighthouse with red and white stripes, windows and a tiny balcony.
+  const lx=209,ly=47;
+  shape([[lx-7,ly],[lx-5,ly-30],[lx+5,ly-30],[lx+7,ly]],'#e8e9d9');
+  for(const dy of [7,20])r(lx-5,ly-dy,11,5,'#c9544d');
+  r(lx+3,ly-27,2,26,'#a5bec2');r(lx-2,ly-12,4,6,'#405e71');r(lx-1,ly-23,2,4,'#355c74');
+  r(lx-8,ly-33,16,3,'#3e6376');r(lx-6,ly-40,12,7,'#e9ebdd');r(lx-4,ly-39,8,5,'#376b91');r(lx-1,ly-39,3,5,'#ffeab3');
+  shape([[lx-9,ly-40],[lx,ly-47],[lx+9,ly-40]],'#d65a4d');r(lx-1,ly-49,2,3,'#b5433e');
+  // A pair of angular palms and two tiny seabirds.
+  const palm=(x,y,n,dx)=>{
+   for(let j=0;j<n;j+=2){const a=x+Math.round(dx*j/n);r(a,y-j,4,2,'#775f42');r(a,y-j,1,2,'#b18d58');}
+   const a=x+dx,z=y-n;
+   for(const [ex,ey] of [[-22,9],[-21,-3],[-11,-13],[9,-11],[22,0],[18,12]]){shape([[a,z],[a+ex*.45,z+ey*.55-4],[a+ex,z+ey],[a+ex*.64,z+ey+4],[a,z+3]],ey<0?'#4a9a4c':'#73b94b');}
+   r(a-3,z,7,4,'#316d44');
+  };
+  palm(7,46,37,12);palm(25,51,45,21);
+  for(const [x,y] of [[154,14],[173,22]]){r(x-4,y,4,1,'#f0f8f6');r(x,y+1,2,2,'#f0f8f6');r(x+2,y,4,1,'#f0f8f6');}
+  // Turquoise surf and a one-quarter waterline matching the swimming bounds.
+  for(let i=0;i<8;i++)r(0,80+i*30,240,30,['#0d86a4','#107d9c','#0c7294','#116889','#125d7e','#135673','#176079','#227d8a'][i]);
+  for(const [x,n,dx,col] of [[36,14,-53,'#219cb1'],[69,18,-37,'#2aa8b8'],[104,22,-9,'#3cb3bd'],[140,17,31,'#2298ae'],[171,12,53,'#178ba6']])shape([[x,80],[x+n,80],[x+n+dx,244],[x+dx-11,265]],col);
+  for(let i=0;i<64;i++){const x=(i*37+11)%240,y=65+(i*11)%23;r(x,y,4+i%6*3,1+i%3,['#32b9cd','#82dfe2','#c7f8ee','#f3fff4','#1f99b9'][i%5]);}
+  r(0,80,240,1,'#d8fff0');r(0,82,240,1,'#39c5d3');
+  // Underwater reef walls and blue-grey rocks.
+  shape([[0,159],[24,166],[30,187],[48,199],[55,230],[80,255],[66,285],[0,300]],'#155d7d');
+  shape([[240,167],[220,177],[209,203],[185,223],[171,258],[159,280],[240,294]],'#1a6480');
+  shape([[0,274],[28,263],[59,278],[86,271],[108,282],[139,268],[173,275],[204,263],[240,275],[240,320],[0,320]],'#318f9b');
+  shape([[0,297],[45,288],[79,299],[116,285],[151,297],[191,285],[240,297],[240,320],[0,320]],'#a3d2c5');
+  r(0,307,240,13,'#d7dfb9');
+  for(let i=0;i<85;i++){const x=(i*41+3)%240,y=285+(i*19)%35;r(x,y,3+i%5*2,1+i%2,['#e9ebc9','#a6d6ca','#68b3ba','#f2e7bb'][i%4]);}
+  for(const [x,y,n,m] of [[-8,266,49,true],[14,288,47,true],[1,320,42,false],[39,319,29,false],[78,315,18,false],[172,293,55,true],[162,320,36,true],[211,319,36,false],[131,286,22,false]])rock(x,y,n,m);
+  // Branching pixel corals with bright tips, each cluster has its own silhouette.
+  const coral=(x,y,n,col,hi)=>{
+   const stem=(x1,y1,x2,y2)=>{const len=Math.max(Math.abs(x2-x1),Math.abs(y2-y1));for(let i=0;i<=len;i+=2)r(x1+(x2-x1)*i/len,y1+(y2-y1)*i/len,3,3,col);r(x2,y2,3,3,hi);};
+   stem(x,y,x,y-n);for(const [dx,dy,ex,ey] of [[-9,.35,-15,.70],[10,.48,16,.86],[-7,.65,-10,.92],[7,.25,14,.47]]){stem(x,y-n*dy,x+dx,y-n*(dy+.14));stem(x+dx,y-n*(dy+.14),x+ex,y-n*ey);}
+   r(x,y-n,2,3,hi);
+  };
+  coral(18,294,45,'#df746f','#ffc2a9');coral(49,309,32,'#d9bd60','#fff0a8');coral(35,232,27,'#9b80c9','#d9b8f4');coral(204,270,38,'#df8585','#ffb5a1');coral(169,294,32,'#878bd0','#c4b9f0');
+  const kelp=(x,y,n)=>{
+   for(let j=0;j<n;j+=3){const dx=Math.round(Math.sin(j*.07)*4);r(x+dx,y-j,2,3,'#4b9855');if(j%12===0&&j>5){const k=j%24===0?-1:1;shape([[x+dx,y-j],[x+dx+k*11,y-j-7],[x+dx+k*7,y-j-1],[x+dx,y-j+3]],'#88bd51');}}
+   r(x+Math.round(Math.sin(n*.07)*4),y-n,2,4,'#bedb6b');
+  };
+  for(const [x,y,n] of [[8,228,114],[16,237,87],[65,304,56],[222,284,102],[231,290,118]])kelp(x,y,n);
+  const tube=(x,y,n)=>{r(x,y-n,8,n,'#b176a2');r(x+1,y-n+4,2,n-4,'#d99fc2');r(x+6,y-n+4,2,n-4,'#735e8d');r(x,y-n,8,3,'#efc0cf');r(x+2,y-n+1,4,1,'#76527b');};
+  tube(225,314,21);tube(234,317,29);tube(217,319,15);
+  // Scallop shell and an orange starfish are stationary decorations, not catchable fish.
+  shape([[27,311],[24,303],[26,296],[33,291],[41,293],[47,300],[47,307],[42,315],[32,315]],'#d9a89a');
+  for(const [x,y] of [[27,298],[30,295],[34,294],[38,295],[42,299]])shape([[36,313],[x,y],[x+2,y+1],[38,313]],'#fff0d4');
+  r(34,312,7,3,'#b98780');
+  const star=[[195,294],[198,304],[209,306],[201,311],[204,322],[195,315],[186,322],[189,311],[180,306],[192,304]];
+  shape(star,'#e89745');shape([[195,296],[197,307],[207,306],[197,311],[201,318],[194,312],[188,319],[192,310],[183,307],[193,307]],'#ffc16c');r(194,307,3,3,'#fff0bd');
+  for(let i=0;i<20;i++)r((i*47+11)%240,96+(i*37)%184,1,1,i%5===0?'#99dbe4':'#3595b0');
+  // Existing purchased water backgrounds remain optional accents.
+  if(b.id==='forest'){kelp(82,318,42);kelp(154,317,35);}
+  else if(b.id==='coral'){coral(79,319,23,'#d79aca','#f5d0e4');coral(146,316,25,'#e5ac83','#fce1a9');}
+  else if(b.id==='deep'){r(0,83,240,237,'#193d7838');for(let i=0;i<15;i++)r((i*29+15)%240,100+(i*53)%200,2,2,'#89c8de');}
+  oceanHabitatCache.set(b.id,tile);
+ }
+ c.imageSmoothingEnabled=false;c.drawImage(oceanHabitatCache.get(b.id),0,0,w,h);
+}
+
 function paintTankHabitat(c,w,h,t,id,b){
+ if(id==='ocean'){paintOceanHabitat(c,w,h,b);return;}
  if(id==='pond'){paintPondHabitat(c,w,h,b);return;}
  if(id==='lake'){paintLakeHabitat(c,w,h,b);return;}
  if(id==='river'){paintAnglerHabitat(c,w,h,b);return;}
