@@ -549,7 +549,7 @@ canvas{touch-action:none}
   </div>
   <div class="escape-equipment">
    <h2>调整渔具</h2>
-   <label for="escapeRodSelect">更换鱼竿</label><select id="escapeRodSelect"></select>
+   <label for="escapeRodSelect">更换鱼竿</label><select id="escapeRodSelect"></select><small id="escapeRodHint"></small>
    <fieldset id="escapeTackleSelect" class="tackle-slots"><legend>更换装备 / 配件 · 同类限一件</legend></fieldset>
    <small>调整后自动保存，下次钓鱼立即生效。</small>
   </div>
@@ -704,11 +704,11 @@ function liveFishingPool(locationId,date,seed){
 }
 
 const rods=[
- {id:'wood',name:'旧木竿',min:1,max:30},
- {id:'light',name:'轻便河竿',min:20,max:45},
- {id:'balanced',name:'均衡长竿',min:35,max:65},
- {id:'strong',name:'韧性硬竿',min:55,max:85},
- {id:'fine',name:'灵巧细竿',min:70,max:100}
+ {id:'wood',name:'旧木竿',min:1,max:30,level:1,bar:.60,gain:.80,loss:1.20},
+ {id:'light',name:'轻便河竿',min:20,max:45,level:2,bar:.70,gain:.85,loss:1.15},
+ {id:'balanced',name:'均衡长竿',min:35,max:65,level:3,bar:.80,gain:.90,loss:1.10},
+ {id:'strong',name:'韧性硬竿',min:55,max:85,level:4,bar:.90,gain:.95,loss:1.05},
+ {id:'fine',name:'灵巧细竿',min:70,max:100,level:5,bar:1,gain:1,loss:1}
 ];
 function riverWeight(rarity,rod){
  const distance=Math.max(rod.min-rarity,rarity-rod.max,0);
@@ -1093,12 +1093,15 @@ let selectedLocation=fishingLocations[0];
 let fishingSession=null;
 let reelPointer=null,suppressFishingClick=false;
 for(const rod of rods){
- const option=document.createElement('option');option.value=rod.id;option.textContent=rod.name;
+ const option=document.createElement('option');option.value=rod.id;option.textContent='Lv.'+rod.level+' '+rod.name;
  $('rodSelect').appendChild(option);$('escapeRodSelect').appendChild(option.cloneNode(true));
 }
 function renderRod(){
  $('rodSelect').value=selectedRod.id;$('escapeRodSelect').value=selectedRod.id;
- $('rodHint').textContent=selectedLocation.id==='test'?'所有鱼竿均可挑战难度 130 的传说鱼；已装备配件正常生效，练习不消耗耐久。':'不同鱼竿有不同的钓鱼表现，可以自由尝试。';
+ const pct=v=>Math.round(v*100)+'%';
+ const stats='相对顶级竿：捕获条 '+pct(selectedRod.bar)+' · 收线 '+pct(selectedRod.gain)+' · 进度流失 '+pct(selectedRod.loss);
+ $('rodHint').textContent=stats+(selectedLocation.id==='test'?'。传说鱼难度 130，练习不消耗配件耐久。':'。配件加成在鱼竿属性基础上生效。');
+ $('escapeRodHint').textContent=stats;
  renderTackleSelect();
 }
 
@@ -1586,10 +1589,10 @@ const fishingProfiles=Object.freeze({
  oyster:[12,"sinker"],
  clam:[13,"sinker"]
 });
-function newReel(profile,tackles=[]){
+function newReel(profile,tackles=[],rod=rods[rods.length-1]){
  const [score,behavior]=profile,d=score/100,legendary=score>=110;
  const active=Array.isArray(tackles)?tackles:tackles?[tackles]:[];
- const effects=active.reduce((a,item)=>({bar:a.bar*(item.bar??1),gain:a.gain*(item.gain??1),loss:a.loss*(item.loss??1)}),{bar:1,gain:1,loss:1});
+ const effects=active.reduce((a,item)=>({bar:a.bar*(item.bar??1),gain:a.gain*(item.gain??1),loss:a.loss*(item.loss??1)}),{bar:rod.bar??1,gain:rod.gain??1,loss:rod.loss??1});
  const height=clamp(clamp(.385-.155*d,.17,.35)*effects.bar,.01,.95);
  return {difficulty:d,score,behavior,legendary,height,bar:1-height,velocity:0,held:false,fish:1-height/2,fishVelocity:0,target:.50,turn:.85,progress:legendary?.30:.32,inside:true,burst:0,elapsed:0,tackle:active.map(i=>i.id),gainMultiplier:effects.gain,lossMultiplier:effects.loss};
 }
@@ -1726,7 +1729,7 @@ function startReel(){
  const f=fishingSession;if(!f||f.phase!=='bite'||!f.sp)return;
  const profile=fishingProfiles[f.sp.id]||[55,'mixed'];
  const tackles=f.locId==='test'?equippedTackles(state,tackleItems):takeTackleUse(state,tackleItems);
- f.phase='reel';f.elapsed=0;f.game=newReel(profile,tackles);
+ f.phase='reel';f.elapsed=0;f.game=newReel(profile,tackles,f.rod);
  $('reelTackle').textContent=tackles.length?'配件生效：'+tackles.map(i=>i.name).join(' / '):'';$('reelTackle').classList.toggle('hidden',!tackles.length);
  if(tackles.length){renderTackleSelect();save();}
  $('castRod').classList.remove('bite');$('castRod').classList.add('reeling');$('castRod').textContent='按住收线 ↑';
