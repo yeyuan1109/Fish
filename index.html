@@ -1356,36 +1356,7 @@ function spritePattern(pattern,x,y,w,h,seed){
  }
 }
 
-function makeAnglerPixelSprite(id,phase){
- const cv=document.createElement('canvas');cv.width=48;cv.height=34;const g=cv.getContext('2d');g.imageSmoothingEnabled=false;
- const gold=id==='ms_angler',ink='#202435',dark=gold?'#604b3c':'#55472f',mid=gold?'#ae8862':'#8c7844',light=gold?'#d7bd92':'#bdac6b',fin=gold?'#856c69':'#6d674a';
- const r=(x,y,w,h,col)=>{g.fillStyle=col;g.fillRect(x,y,w,h);};
- const poly=(p,col)=>{for(let y=0;y<34;y++){const xx=[];for(let i=0,j=p.length-1;i<p.length;j=i++){const [a,b]=p[j],[c,d]=p[i];if((b>y+.5)!==(d>y+.5))xx.push(a+(y+.5-b)*(c-a)/(d-b));}xx.sort((a,b)=>a-b);for(let k=0;k+1<xx.length;k+=2){const x=Math.round(xx[k]);r(x,y,Math.round(xx[k+1])-x,1,col);}}};
- const beat=[0,1,0,-1][phase%4];
- poly([[2,15+beat],[10,17],[15,19],[10,25],[2,28+beat],[1,23],[5,21],[1,19]],ink);
- poly([[3,17+beat],[10,19],[12,21],[9,24],[3,26+beat],[5,22],[3,20]],fin);
- r(5,20,5,1,light);r(5,24,4,1,dark);
- poly([[9,19],[13,15],[18,12],[24,11],[30,12],[36,15],[41,19],[42,24],[39,29],[34,31],[24,31],[17,28],[12,25],[9,24]],ink);
- poly([[11,20],[16,15],[23,13],[30,14],[36,17],[39,20],[40,26],[36,29],[25,29],[18,27],[13,24]],mid);
- poly([[13,23],[20,24],[24,26],[34,27],[38,25],[37,29],[24,29],[16,26]],dark);
- poly([[16,15],[19,9],[23,8],[26,13],[29,10],[32,14],[27,15]],ink);
- poly([[19,14],[20,10],[22,10],[24,14],[27,13],[29,12],[30,14]],fin);
- r(20,14,5,2,light);r(26,15,5,1,light);r(17,18,4,1,light);
- poly([[20,22],[25,21],[28,23],[23,28],[19,27]],dark);r(21,23,4,1,fin);
- // Oversized open mouth, bright teeth, bulb eye.
- poly([[33,20],[40,19],[44,20],[45,27],[41,30],[34,28],[31,25]],ink);
- r(34,21,9,2,light);r(35,27,8,2,light);
- for(let x=35;x<44;x+=3){r(x,23,1,2,'#fff3d4');r(x+1,25,1,2,'#fff3d4');}
- r(29,16,6,6,ink);r(30,17,4,4,'#f4e6b2');r(32,18,2,3,'#302b35');r(30,17,1,1,'#ffffff');
- for(const [x,y] of [[16,20],[20,17],[24,19],[26,25],[15,24],[28,14]])r(x,y,2,1,dark);
- // A stepped lure, with hard-edged halo.
- r(33,12,2,5,fin);r(34,7,2,6,light);r(35,4,8,2,light);r(42,6,2,3,light);r(43,8,2,4,light);
- r(41,10,7,7,'#66613b66');r(42,11,5,5,'#c6a957');r(43,12,3,3,'#fff3ad');r(44,12,1,2,'#ffffff');
- return cv;
-}
-
 function makeSprite(id,phase){
- if(id==='angler'||id==='ms_angler')return makeAnglerPixelSprite(id,phase);
  const design=spriteDesigns[id]||spriteDesigns.anchovy;
  const rows=spriteMasks[design.form],w=Math.max(...rows.map(r=>r.length)),h=rows.length;
  const width=w+4,height=h+4,grid=Array.from({length:height},()=>Array(width).fill(null));
@@ -1445,7 +1416,7 @@ function fishSprite(id,phase=0){
 function fishDimensions(f){
  const art=fishSprite(f.species);
  const lengthFactor=Math.max(.85,Math.min(1.25,.94+Math.sqrt(lengthMeters(f))*.35));
- const w=Math.round((20+(f.size-1)*4)*lengthFactor*((f.species==='angler'||f.species==='ms_angler')?1.22:1));
+ const w=Math.round((20+(f.size-1)*4)*lengthFactor);
  return {w,h:Math.max(6,Math.round(w*art.height/art.width)),tail:0};
 }
 function drawLegendCrown(c,speciesId,x,y){
@@ -1465,7 +1436,7 @@ function drawFish(df,t){
  ctx.save();ctx.translate(px(df.x),px(df.y));if(dir<0&&!['crab','shell'].includes(motionFor(f.species).kind))ctx.scale(-1,1);
  ctx.imageSmoothingEnabled=false;
  ctx.drawImage(sprite,-Math.floor(dim.w/2),-Math.floor(dim.h/2),dim.w,dim.h);
- if(legendaryTicket(f.species))drawLegendCrown(ctx,f.species,(f.species==='angler'||f.species==='ms_angler')?-5:Math.max(-5,Math.floor(dim.w*.22)-5),-Math.ceil(dim.h/2)-8);
+ if(legendaryTicket(f.species))drawLegendCrown(ctx,f.species,Math.max(-5,Math.floor(dim.w*.22)-5),-Math.ceil(dim.h/2)-8);
  if(selectedId===f.id){ctx.strokeStyle='#fff6c8';ctx.lineWidth=1;ctx.strokeRect(-Math.floor(dim.w/2)-1,-Math.floor(dim.h/2)-1,dim.w+2,dim.h+2);}
  ctx.restore();
 }
