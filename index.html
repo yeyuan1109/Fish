@@ -795,6 +795,7 @@ function setTackleSlot(st,items,group,id){
 }
 const economy={fishPrices:[16,32,56,96,5000],rodPrices:{light:100,balanced:400},rodUses:{light:100,balanced:100,strong:1000,fine:10000},weeklyLimit:10,lotteryBase:300,crabCooldown:600000,staminaCap:300,staminaStep:360000};
 const specialItems=[{id:'legend_bait',name:'传说鱼饵',desc:'下次抛竿必定遇到当前地图已解锁的随机传说鱼，仍需完成捕获。'},{id:'sure_hook',name:'必中鱼钩',desc:'下次抛竿必定成功，无需收线。'}];
+const starterLegendTicket='angler',starterTicketPity=50,starterTicketWeight=1;
 const lotteryPools=[
  {id:'normal',name:'普通',weight:37,items:[{kind:'rod',id:'light',weight:12},{kind:'tackle',tier:20,weight:15},{kind:'coins',amount:50,weight:7},{kind:'coins',amount:150,weight:3}]},
  {id:'advanced',name:'高级',weight:9,items:[{kind:'rod',id:'balanced',weight:10},{kind:'tackle',tier:40,weight:7},{kind:'coins',amount:300,weight:1}]},
@@ -802,6 +803,11 @@ const lotteryPools=[
  {id:'jackpot',name:'大奖',weight:.15,items:[{kind:'rod',id:'fine',weight:10},{kind:'special',id:'legend_bait',weight:3},{kind:'special',id:'sure_hook',weight:2}]},
  {id:'again',name:'再来一次',weight:5},{id:'none',name:'谢谢惠顾',weight:45.5}
 ];
+// Add the one-time entry ticket using one percentage point from the empty result.
+function currentLotteryPools(st){
+ if(st.legendUnlocked.includes(starterLegendTicket))return lotteryPools;
+ return lotteryPools.map(p=>p.id==='normal'?{...p,weight:p.weight+starterTicketWeight,items:[...p.items,{kind:'ticket',id:starterLegendTicket,weight:starterTicketWeight}]}:p.id==='none'?{...p,weight:p.weight-starterTicketWeight}:p);
+}
 function saleValue(sp){return economy.fishPrices[fishDifficultyLevel(sp)-1];}
 function safeStock(v){return Number.isSafeInteger(v)&&v>=0?v:0;}
 function addStock(obj,id,n){obj[id]=Math.min(Number.MAX_SAFE_INTEGER,safeStock(obj[id])+n);}
@@ -826,24 +832,35 @@ function refreshEconomy(st,now=Date.now()){
 function rodAvailable(rod){return rod.level===1||safeStock(state.rodStock[rod.id])>0;}
 function lotteryPrice(){refreshEconomy(state);return Math.min(Number.MAX_SAFE_INTEGER,economy.lotteryBase*(state.lottery.count+1));}
 function weightedPick(entries){let n=Math.random()*entries.reduce((sum,e)=>sum+e.weight,0);for(const e of entries){n-=e.weight;if(n<0)return e;}return entries[entries.length-1];}
-function prizeName(p){if(p.kind==='rod')return 'Lv.'+rods.find(r=>r.id===p.id).level+' 鱼竿 ×'+economy.rodUses[p.id]+'次';if(p.kind==='tackle')return p.tier+'% 随机配件 ×10次';if(p.kind==='coins')return coinLabel(p.amount);if(p.kind==='special')return specialItems.find(i=>i.id===p.id).name+' ×1';return '';}
+function prizeName(p){if(p.kind==='rod')return 'Lv.'+rods.find(r=>r.id===p.id).level+' 鱼竿 ×'+economy.rodUses[p.id]+'次';if(p.kind==='tackle')return p.tier+'% 随机配件 ×10次';if(p.kind==='coins')return coinLabel(p.amount);if(p.kind==='special')return specialItems.find(i=>i.id===p.id).name+' ×1';if(p.kind==='ticket')return species.find(sp=>sp.id===p.id).name+'门票';return '';}
 function grantPrize(p){
  if(p.kind==='rod'){addStock(state.rodStock,p.id,economy.rodUses[p.id]);return prizeName(p);}
  if(p.kind==='tackle'){const pool=tackleItems.filter(i=>i.tier===p.tier);const item=pool[Math.floor(Math.random()*pool.length)];addStock(state.tackle,item.id,item.uses);return item.name+' ×'+item.uses+'次';}
  if(p.kind==='coins'){state.coins=Math.min(Number.MAX_SAFE_INTEGER,state.coins+p.amount);return prizeName(p);}
  if(p.kind==='special'){addStock(state.specialStock,p.id,1);return prizeName(p);}
+ if(p.kind==='ticket'){if(!state.legendUnlocked.includes(p.id))state.legendUnlocked.push(p.id);return prizeName(p)+'（永久解锁）';}
  return '';
 }
 function playLottery(){
  const price=lotteryPrice();if(state.coins<price)return null;
  state.coins-=price;state.lottery.count++;
- let pool,rerolls=0;do{pool=weightedPick(lotteryPools);if(pool.id==='again')rerolls++;}while(pool.id==='again');
- const reward=pool.items?grantPrize(weightedPick(pool.items)):'谢谢惠顾';
+ const eligible=!state.legendUnlocked.includes(starterLegendTicket);
+ if(eligible)state.starterTicketDraws=Math.min(starterTicketPity,safeStock(state.starterTicketDraws)+1);
+ const pools=currentLotteryPools(state);
+ let pool,rerolls=0;do{pool=weightedPick(pools);if(pool.id==='again')rerolls++;}while(pool.id==='again');
+ let reward=pool.items?grantPrize(weightedPick(pool.items)):'谢谢惠顾';
+ // Hidden one-time milestone: grant the ticket in addition to the ordinary result.
+ if(eligible&&state.starterTicketDraws>=starterTicketPity&&!state.legendUnlocked.includes(starterLegendTicket)){
+  const ticketReward=grantPrize({kind:'ticket',id:starterLegendTicket});
+  reward=reward==='谢谢惠顾'?ticketReward:reward+'；'+ticketReward;
+  if(pool.id==='none')pool={name:'普通'};
+ }
  return {price,rerolls,reward,pool:pool.name};
 }
 function normalizeWallet(st,items){
  st.coins=Number.isSafeInteger(st.coins)&&st.coins>=0?st.coins:100;
  st.legendUnlocked=[...new Set((Array.isArray(st.legendUnlocked)?st.legendUnlocked:[]).filter(id=>legendTickets.some(t=>t.id===id)))];
+ st.starterTicketDraws=Math.min(starterTicketPity,safeStock(st.starterTicketDraws));
  const old=st.tackle&&typeof st.tackle==='object'?st.tackle:{};
  st.tackle={};for(const item of items)st.tackle[item.id]=safeStock(old[item.id]);
  const priorRods=st.rodStock||{},priorSpecial=st.specialStock||{};st.rodStock={};st.specialStock={};for(const rod of rods)if(rod.level>1)st.rodStock[rod.id]=safeStock(priorRods[rod.id]);if(!st.rodDurabilityV2){st.rodStock.strong=Math.min(Number.MAX_SAFE_INTEGER,st.rodStock.strong*10);st.rodStock.fine=Math.min(Number.MAX_SAFE_INTEGER,st.rodStock.fine*100);st.rodDurabilityV2=true;}for(const item of specialItems)st.specialStock[item.id]=safeStock(priorSpecial[item.id]);st.armedSpecial=Array.isArray(st.armedSpecial)?specialItems.filter(i=>st.armedSpecial.includes(i.id)&&st.specialStock[i.id]>0).map(i=>i.id):[];st.crabNext=safeStock(st.crabNext);refreshEconomy(st);
@@ -1254,7 +1271,7 @@ function renderLottery(){
  refreshEconomy(state);const price=lotteryPrice();$('lotteryCount').textContent='本小时已付费 '+state.lottery.count+' 次';const left=Math.max(0,(state.lottery.hour+1)*3600000-Date.now());$('lotteryReset').textContent='重置倒计时 '+Math.ceil(left/60000)+' 分钟';$('lotteryDraw').textContent='抽奖 · '+coinLabel(price);$('lotteryDraw').disabled=state.coins<price;
 }
 $('lotteryDraw').onclick=()=>{const result=playLottery();if(!result){renderLottery();return;}save();renderShop();$('lotteryResult').textContent=(result.rerolls?'免费重抽 '+result.rerolls+' 次 · ':'')+result.pool+'：'+result.reward+'（支出 '+coinLabel(result.price)+'）';};
-const oddsRoot=$('lotteryOdds');for(const pool of lotteryPools){const line=document.createElement('p');line.textContent=pool.name+' · '+pool.weight+'%'+(pool.items?'：'+pool.items.map(p=>prizeName(p)+' '+Number((pool.weight*p.weight/pool.items.reduce((n,x)=>n+x.weight,0)).toFixed(4))+'%').join('；'):'');oddsRoot.appendChild(line);}
+function renderLotteryOdds(){const oddsRoot=$('lotteryOdds');oddsRoot.replaceChildren();for(const pool of currentLotteryPools(state)){const line=document.createElement('p');line.textContent=pool.name+' · '+pool.weight+'%'+(pool.items?'：'+pool.items.map(p=>prizeName(p)+' '+Number((pool.weight*p.weight/pool.items.reduce((n,x)=>n+x.weight,0)).toFixed(4))+'%').join('；'):'');oddsRoot.appendChild(line);}}
 function renderLegendTickets(){
  const root=$('shopTickets');root.replaceChildren();
  for(const ticket of legendTickets){
@@ -1269,7 +1286,7 @@ function renderLegendTickets(){
  }
 }
 function renderShop(){
- refreshEconomy(state);renderLottery();renderLegendTickets();
+ refreshEconomy(state);renderLottery();renderLotteryOdds();renderLegendTickets();
  $('shopCoins').textContent='余额 '+coinLabel(state.coins);
  const rr=$('shopRods');rr.replaceChildren();
  for(const rod of rods){const price=economy.rodPrices[rod.id];const card=shopCard(rr,'Lv.'+rod.level+' '+rod.name,rod.level===1?'永久免费':price?'每组'+economy.rodUses[rod.id]+'次 · 抛竿消耗1次':'抽奖获取 · 每组'+economy.rodUses[rod.id]+'次',rod.level===1?'无限次数':'剩余 '+state.rodStock[rod.id]+' 次');if(price){const row=document.createElement('div');row.className='shop-buttons';const b=document.createElement('button');b.type='button';b.className='primary';b.textContent='购买 '+coinLabel(price);b.disabled=state.coins<price;b.onclick=()=>{if(state.coins<price)return;state.coins-=price;addStock(state.rodStock,rod.id,economy.rodUses[rod.id]);save();renderShop();$('shopFeedback').textContent='已购买 '+rod.name+' ×'+economy.rodUses[rod.id]+'次';};row.appendChild(b);card.appendChild(row);}}
