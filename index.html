@@ -378,6 +378,8 @@ canvas{touch-action:none}
 
 
 #tankDecorOpen{position:absolute;top:10px;left:10px;z-index:3;min-height:34px;padding:6px 9px;background:#203d46e8;border-color:#789fa9;font-size:11px}.decor-preview{width:100%;height:140px;background:#142b35;border:2px solid #789fa9;margin-bottom:8px;overflow:hidden}.decor-preview svg,.decor-preview canvas{display:block;width:100%;height:100%;image-rendering:pixelated;shape-rendering:crispEdges}
+
+.tank-picker{display:flex;align-items:center;gap:8px;margin-bottom:9px;font-size:12px;color:#c8e1d8}.tank-picker select{min-width:0;flex:1;background:#264453;color:#fff6c8;border:2px solid #789fa9;padding:7px;font-size:14px;font-family:inherit}
 </style>
 </head>
 <body>
@@ -419,7 +421,7 @@ canvas{touch-action:none}
         </div>
       </div>
       <div class="modal-grid">
-        <div class="field"><label>品种</label><strong id="fishSpecies">-</strong></div>
+        <div class="field"><label>品种</label><strong id="fishSpecies">-</strong></div><div class="field"><label>出生水域</label><strong id="fishBirth">-</strong></div>
         <div class="field"><label>性别</label><strong id="fishGender">-</strong></div>
         <div class="field"><label>体长</label><strong id="fishSize">-</strong></div>
         <div class="field"><label>性格</label><strong id="fishPersonality">-</strong></div>
@@ -439,6 +441,7 @@ canvas{touch-action:none}
   </div>
 </div>
 <section>
+  <div class="tank-picker"><label for="tankSelect">当前鱼缸</label><select id="tankSelect" aria-label="切换鱼缸"></select></div>
   <div class="capacity">
     <span>鱼缸容量</span>
     <div class="capacity-track" role="progressbar" aria-label="鱼缸容量" aria-valuemin="0" aria-valuemax="100" aria-valuenow="5" id="capacityTrack"><i id="capacityBar" style="width:5%"></i></div>
@@ -967,17 +970,21 @@ const aquariumBackgrounds=[
  {id:'deep',type:'water',name:'深海夜色',price:2500,desc:'深蓝水域中闪烁的微光。',water:'#1d315b',floor:'#39435e',plants:'#7b8fbd'}
 ];
 const defaultTankDecor={room:'cabin',water:'blue'};
-const currentDecorTank='main';
+const tankLocations=fishingLocations.filter(l=>l.id!=='test');
+const validTank=id=>tankLocations.some(l=>l.id===id);
+function tankName(id){return (tankLocations.find(l=>l.id===id)?.name||'河边')+'鱼缸';}
+function fishBirthLocation(sp,recorded){return validTank(recorded)?recorded:legendaryTicket(sp.id)?.location||(sp.habitats.includes('crabpot')?'crabpot':sp.habitats.find(validTank)||'river');}
+let currentDecorTank=validTank(state.activeTank)?state.activeTank:'river';state.activeTank=currentDecorTank;
 function normalizeDecor(st){
  const ids=new Set(aquariumBackgrounds.map(b=>b.id));
  st.ownedBackgrounds=[...new Set(['cabin','blue',...(Array.isArray(st.ownedBackgrounds)?st.ownedBackgrounds.filter(id=>ids.has(id)):[])])];
  const old=st.tankDecor&&typeof st.tankDecor==='object'&&!Array.isArray(st.tankDecor)?st.tankDecor:{};
  const result={};
  for(const id of new Set(['main',...fishingLocations.filter(l=>l.id!=='test').map(l=>l.id)])){
-  const prior=old[id]||{};result[id]={};
+  const prior=(st.multiTankVersion?old[id]:old.main||old[id])||{};result[id]={};
   for(const type of ['room','water'])result[id][type]=aquariumBackgrounds.some(b=>b.id===prior[type]&&b.type===type&&st.ownedBackgrounds.includes(b.id))?prior[type]:defaultTankDecor[type];
  }
- st.tankDecor=result;
+ st.tankDecor=result;st.multiTankVersion=1;
 }
 function activeDecor(type){return aquariumBackgrounds.find(b=>b.id===state.tankDecor[currentDecorTank][type])||aquariumBackgrounds.find(b=>b.id===defaultTankDecor[type]);}
 const baseRoomMarkup=$('tankRoom').querySelector('svg').innerHTML;
@@ -1002,12 +1009,13 @@ function clamp(v,a,b){return Math.max(a,Math.min(b,v))}
 function px(v){return Math.round(v)}
 function mealNeeded(size){return 3*Math.pow(2,size-1)}
 function fishRatio(f){return clamp((f.meal||0)/mealNeeded(f.size),0,1)}
-function usedSpace(){return state.fish.reduce((n,f)=>n+(f.size||1),0)}
+function tankFish(id=currentDecorTank){return state.fish.filter(f=>f.birthLocation===id);}
+function usedSpace(id=currentDecorTank){return tankFish(id).reduce((n,f)=>n+(f.size||1),0)}
 function randomGender(){return Math.random()<0.5?'雄':'雌'}
 function randomName(gender){const pool=gender==='雄'?namesA:namesB;return pool[randInt(0,pool.length-1)]}
-function createFish(color,baseTime=Date.now(),chosenSpecies=null){
+function createFish(color,baseTime=Date.now(),chosenSpecies=null,birthLocation=null){
   const gender=randomGender(),lifeDays=randInt(12,28),sp=chosenSpecies||starterSpecies[randInt(0,starterSpecies.length-1)],person=personalities[randInt(0,personalities.length-1)];
-  return {id:'f'+Math.random().toString(36).slice(2,10),c:color||sp.c,species:sp.id,personality:person.name,adultLength:Math.round(rand(sp.min,sp.max)*100)/100,gender,name:randomName(gender),size:1,nextGrowth:baseTime+GROWTH_INTERVAL,expireAt:baseTime+lifeDays*DAY,meal:0,hungerTick:baseTime}
+  return {id:'f'+Math.random().toString(36).slice(2,10),c:color||sp.c,species:sp.id,birthLocation:fishBirthLocation(sp,birthLocation),personality:person.name,adultLength:Math.round(rand(sp.min,sp.max)*100)/100,gender,name:randomName(gender),size:1,nextGrowth:baseTime+GROWTH_INTERVAL,expireAt:baseTime+lifeDays*DAY,meal:0,hungerTick:baseTime}
 }
 function migrateFish(raw,index){const t=Date.now();
   if(typeof raw==='string'){
@@ -1027,7 +1035,7 @@ function migrateFish(raw,index){const t=Date.now();
     hungerTick: Number.isFinite(raw?.hungerTick)&&raw.hungerTick>0?raw.hungerTick:t
   };
   const seed=hashFish(f.id),sp=species.find(x=>x.id===raw?.species)||starterSpecies[seed%starterSpecies.length];
-  f.species=sp.id;
+  f.species=sp.id;f.birthLocation=fishBirthLocation(sp,raw?.birthLocation);
   f.personality=personalities.some(p=>p.name===raw?.personality)?raw.personality:personalities[hashFish(f.id+'-personality')%personalities.length].name;
   f.adultLength=Number.isFinite(raw?.adultLength)&&raw.adultLength>0?raw.adultLength:Math.round((sp.min+(sp.max-sp.min)*(hashFish(f.id+'-length')/4294967295))*100)/100;
   if(!Number.isFinite(f.meal)){
@@ -1038,12 +1046,12 @@ function migrateFish(raw,index){const t=Date.now();
   return f;
 }
 if(!Array.isArray(saved?.fish)){state.fish=Array.from({length:5},(_,i)=>createFish(undefined,now));}
-state.fish=state.fish.map(migrateFish);
+state.fish=state.fish.map(migrateFish);if(!validTank(saved?.activeTank)&&state.fish.length&&!tankFish(currentDecorTank).length){currentDecorTank=state.fish[0].birthLocation;state.activeTank=currentDecorTank;applyRoomDecor();}
 state.soldCount=Number.isSafeInteger(state.soldCount)&&state.soldCount>=0?state.soldCount:0;
 // A pending catch is separate from aquarium population and does not use capacity.
 const restoredCatch=state.pendingCatch;
 if(restoredCatch&&restoredCatch.fish&&species.some(sp=>sp.id===restoredCatch.fish.species)&&fishingLocations.some(loc=>loc.id===restoredCatch.location)&&!state.fish.some(f=>f.id===restoredCatch.fish.id)){
- state.pendingCatch={fish:migrateFish(restoredCatch.fish,0),location:restoredCatch.location};
+ state.pendingCatch={fish:migrateFish(restoredCatch.fish,0),location:restoredCatch.location};if(validTank(restoredCatch.location))state.pendingCatch.fish.birthLocation=restoredCatch.location;
 }else state.pendingCatch=null;
 // Persistent per-save seed makes the schedule stable on reload, but different each local date.
 if(typeof state.legendSeed!=='string'||state.legendSeed.length<8){
@@ -1061,17 +1069,17 @@ function tickState(){
     const hungerLoss=Math.floor(Math.max(0,t-(f.hungerTick||t))/HUNGER_STEP);
     if(hungerLoss>0){f.meal=Math.max(0,(f.meal||0)-hungerLoss);f.hungerTick=(f.hungerTick||t)+hungerLoss*HUNGER_STEP;}
   }
-  let remaining=CAPACITY-usedSpace();
+  const byTank=new Map();for(const f of state.fish){if(!byTank.has(f.birthLocation))byTank.set(f.birthLocation,[]);byTank.get(f.birthLocation).push(f);}for(const fish of byTank.values()){let remaining=CAPACITY-fish.reduce((n,f)=>n+(f.size||1),0);
   while(remaining>0){
     let candidate=null;
-    for(const f of state.fish){if(f.size<MAX_SIZE&&f.nextGrowth<=t&&(!candidate||f.nextGrowth<candidate.nextGrowth))candidate=f;}
+    for(const f of fish){if(f.size<MAX_SIZE&&f.nextGrowth<=t&&(!candidate||f.nextGrowth<candidate.nextGrowth))candidate=f;}
     if(!candidate)break;
     const oldNeed=mealNeeded(candidate.size),oldRatio=fishRatio(candidate);
     candidate.size++;
     candidate.meal=Math.round(oldRatio*mealNeeded(candidate.size));
     candidate.nextGrowth+=GROWTH_INTERVAL;
     remaining--;
-  }
+  }}
   state.last=t;
 }
 function save(){for(const fish of state.fish)rememberSpecies(fish.species);state.discoveredSpecies=[...discoveredSpecies];try{localStorage.setItem(key,JSON.stringify(state))}catch(e){console.warn('存档失败',e)}update();}
@@ -1081,16 +1089,19 @@ function hungerText(f){const ratio=fishRatio(f);if(ratio>=1)return '吃饱了';i
 function mealStatus(f){const need=mealNeeded(f.size),eat=clamp(Math.floor(f.meal||0),0,need);return {need,eat,left:Math.max(0,need-eat),percent:Math.round(eat/need*100)}}
 let displayFish=[],food=[],bubbles=[],W=300,H=420,SCALE=2,logicalW=150,logicalH=210;
 function newDisplayFish(record){return {record,x:rand(20,130),y:rand(20,145),vx:Math.random()<.5?-1:1,vy:rand(-.15,.15),speed:rand(9.5,10.5)*personalityOf(record).speed,turn:rand(2,6)*personalityOf(record).turn,frame:Math.random()<.5?0:1,p:rand(0,9999)}}
-function rebuildDisplayFish(){const byId=new Map(displayFish.map(f=>[f.record.id,f]));displayFish=state.fish.map(rec=>{const ex=byId.get(rec.id);if(ex){ex.record=rec;return ex;}return newDisplayFish(rec);});}
+const tankFood=new Map(),fishMotionCache=new Map();
+function rebuildDisplayFish(){for(const f of displayFish)fishMotionCache.set(f.record.id,f);const live=new Set(state.fish.map(f=>f.id));for(const id of fishMotionCache.keys())if(!live.has(id))fishMotionCache.delete(id);displayFish=tankFish().map(rec=>{const ex=fishMotionCache.get(rec.id);if(ex){ex.record=rec;return ex;}const df=newDisplayFish(rec);fishMotionCache.set(rec.id,df);return df;});}
+function switchTank(id){if(!validTank(id)||id===currentDecorTank)return;closeModal();tankFood.set(currentDecorTank,food);currentDecorTank=id;state.activeTank=id;food=tankFood.get(id)||[];rebuildDisplayFish();applyRoomDecor();save();}
 function resize(){const r=$('tank').getBoundingClientRect();W=Math.max(1,r.width);H=Math.max(1,r.height);logicalW=Math.max(120,Math.floor(W/(PIXEL*1.3)));logicalH=Math.max(160,Math.floor(H/(PIXEL*1.3)));SCALE=Math.max(2,Math.floor(Math.min(W/logicalW,H/logicalH)));canvas.width=logicalW*1;canvas.height=logicalH*1;ctx.setTransform(1,0,0,1,0,0);ctx.imageSmoothingEnabled=false;bubbles=Array.from({length:18},()=>({x:rand(2,logicalW-2),y:rand(0,logicalH),v:rand(.15,.4)}));}
-resize();window.addEventListener('resize',resize);if(window.ResizeObserver)new ResizeObserver(resize).observe($('tank'));rebuildDisplayFish();
+resize();window.addEventListener('resize',resize);if(window.ResizeObserver)new ResizeObserver(resize).observe($('tank'));rebuildDisplayFish();for(const loc of tankLocations){const opt=document.createElement('option');opt.value=loc.id;opt.textContent=tankName(loc.id);$('tankSelect').appendChild(opt);}$('tankSelect').value=currentDecorTank;$('tankSelect').onchange=e=>switchTank(e.target.value);
 function renderStamina(){refreshStamina(state);const label='体力 '+state.stamina+'/'+economy.staminaCap;$('homeStamina').textContent=label;$('fishingStamina').textContent=selectedLocation.id==='test'?'练习免费 · 不消耗体力':label+' · 每6分钟恢复1点';}
+function updateLocationTankCapacity(){const id=selectedLocation.id;const label=id==='test'?'测试鱼获不入缸':tankName(id)+' · '+usedSpace(id)+' / '+CAPACITY;$('riverCapacity').textContent=label;$('mapCapacity').textContent=label;$('pixelCapacity').textContent=id==='test'?'练习':usedSpace(id)+' / '+CAPACITY;}
 function update(){
   $('count').textContent='去钓鱼';
   refreshDaily(state);const ready=dailyTasks.filter(t=>state.daily.counts[t.id]>=t.target&&!state.daily.claimed.includes(t.id)).length;$('dailyOpen').textContent='每日任务'+(ready?' ('+ready+')':'');
   $('homeCoins').textContent=coinLabel(state.coins);$('shopCoins').textContent='余额 '+coinLabel(state.coins);renderStamina();
-  $('riverCapacity').textContent=state.fish.length+' 条小鱼 · 容量 '+usedSpace()+' / '+CAPACITY;
-  $('mapCapacity').textContent=$('riverCapacity').textContent;
+  updateLocationTankCapacity();$('tankSelect').value=currentDecorTank;for(const opt of $('tankSelect').options){opt.textContent=tankName(opt.value)+' · '+tankFish(opt.value).length+' 条';}
+  
   const used=usedSpace();
   $('capacity').textContent=used+' / '+CAPACITY;
   $('capacityBar').style.width=Math.min(100,used)+'%';
@@ -1108,7 +1119,7 @@ function renderModal(){
   $('fishTitle').textContent=(f.name||'鱼儿')+' 的资料';
   $('fishName').value=f.name||'';
   $('fishGender').textContent=f.gender;
-  $('fishSpecies').textContent=speciesOf(f).name;
+  $('fishSpecies').textContent=speciesOf(f).name;$('fishBirth').textContent=tankLocations.find(l=>l.id===f.birthLocation)?.name||'河边';
   renderSpritePreview('fishArtPreview',f.species);
 
   $('fishSize').textContent=lengthLabel(f);
@@ -1144,7 +1155,52 @@ function paintWaterBackground(c,w,h,t,b){
  }
  for(let i=0;i<12;i++)rect(4+i*(w-6)/12,h-4-i%2,4+i%3,2,i%2?'#87928a':'#b7ba98');
 }
-function drawBackground(t){paintWaterBackground(ctx,logicalW,logicalH,t,activeDecor('water'));}
+function paintTankHabitat(c,w,h,t,id,b){
+ const loc=tankLocations.find(l=>l.id===id)||tankLocations[0],p=loc.palette;
+ const r=(x,y,ww,hh,col)=>{c.fillStyle=col;c.fillRect(Math.round(x),Math.round(y),Math.round(ww),Math.round(hh));};
+ const poly=(pts,col)=>{c.fillStyle=col;c.beginPath();pts.forEach(([x,y],i)=>i?c.lineTo(Math.round(x),Math.round(y)):c.moveTo(Math.round(x),Math.round(y)));c.closePath();c.fill();};
+ const rock=(x,y,n,col)=>{poly([[x,y],[x+n*.2,y-n*.7],[x+n*.65,y-n],[x+n,y-n*.4],[x+n,y]],col);r(x+n*.2,y-n*.65,n*.35,2,'#a0a8a0');};
+ const reed=(x,y,n,col)=>{r(x,y-n,2,n,col);r(x-4,y-n*.65,5,2,col);r(x+1,y-n*.85,5,2,col);};
+ const coral=(x,y,n,col)=>{r(x,y-n,3,n,col);r(x-6,y-n*.7,8,3,col);r(x-6,y-n*.95,3,n*.3,col);r(x+2,y-n*.48,7,3,col);r(x+6,y-n*.8,3,n*.35,col);};
+ const shell=(x,y,col)=>{r(x+2,y-7,7,2,col);r(x,y-5,11,4,col);r(x+2,y-1,7,2,col);r(x+3,y-5,1,4,'#e6d9bd');r(x+7,y-5,1,4,'#e6d9bd');};
+ r(0,0,w,h,id==='mine'?'#293950':id==='sewer'?'#374e43':id==='submarine'?'#172d50':p[5]);
+ for(let y=0;y<h;y+=8)r(0,y,w,4,'rgba(255,255,255,.035)');
+ for(let i=0;i<5;i++)r(i*w/5+Math.sin(t*.4+i)*2,0,7,h-18,'rgba(225,255,245,.055)');
+ if(id==='sewer'){
+  for(let y=0;y<h-18;y+=12){r(0,y,w,1,'#263e37');for(let x=-(y%24);x<w;x+=24)r(x,y,1,12,'#263e37');}
+  r(0,12,19,9,'#75817a');r(10,12,9,h*.45,'#75817a');r(13,15,2,h*.43,'#b1b5a0');r(8,h*.45+7,14,4,'#35443d');r(8,h*.45+11,14,3,'#1b3029');
+  r(w-18,26,18,7,'#79877a');r(w-18,26,7,32,'#79877a');r(w-20,56,11,4,'#2e4336');
+ }else if(id==='mine'||id==='bug_lair'){
+  poly([[0,0],[w,0],[w,20],[w*.85,12],[w*.7,34],[w*.52,13],[w*.3,29],[w*.17,10],[0,39]],id==='mine'?'#1c2639':'#332d45');
+  for(let i=0;i<4;i++)rock(i*w/3-10,h-20,30,id==='mine'?'#41475c':'#57495f');
+ }else if(id==='woods'||id==='swamp'){
+  for(let i=0;i<4;i++){const x=i*w/3;r(x,0,8,h*.47,id==='woods'?'#28493f':'#3b4437');r(x,h*.3,16,4,'#384f3f');}
+ }else if(id==='submarine'){
+  const x=w*.12,y=h*.48;r(x,y,w*.55,4,'#344358');r(x+8,y-12,w*.34,12,'#344358');r(x+13,y-9,8,5,'#172a43');r(x+30,y-9,8,5,'#172a43');r(x+w*.42,y-20,4,20,'#3e4c5e');r(x+w*.42-8,y-20,17,2,'#3e4c5e');
+ }else if(id==='lake'||id==='desert'){
+  poly([[0,h-18],[0,h*.65],[w*.2,h*.58],[w*.35,h*.45],[w*.54,h*.7],[w*.8,h*.4],[w,h*.55],[w,h-18]],id==='lake'?'#355c78':'#9e9e80');
+ }
+ r(0,h-18,w,18,p[7]);
+ for(let i=0;i<9;i++){
+  const x=7+i*(w-14)/9,y=h-5-i%3*2,n=12+i%3*8;
+  if(id==='mine'){rock(x-5,y,12,'#747b92');poly([[x,y-4],[x-4,y-n*.7],[x+1,y-n-4],[x+6,y-n*.55],[x+5,y-4]],['#72c8dc','#a6a0e9','#7fb9dc'][i%3]);poly([[x,y-4],[x+1,y-n-4],[x+6,y-n*.55],[x+5,y-4]],'#c7eced');}
+  else if(id==='bug_lair'){r(x,y-n,3,n,'#d3a1c8');r(x-4,y-n-3,11,4,'#c18aad');r(x-2,y-n-6,7,3,'#e0bfd4');}
+  else if(id==='sewer'){rock(x-2,y,10,'#72786b');r(x,y-5,7,2,'#a4ba78');if(i%3===0)reed(x,y,n/2,p[8]);}
+  else if(id==='ocean'||id==='island'){coral(x,y,n,['#dd9b9a','#c384b4','#e8bd83'][i%3]);if(i%2===0)shell(x+5,h-2,'#e2cfb0');}
+  else if(id==='crabpot'){rock(x,y,10,'#789398');shell(x-3,h-4,['#c8c0a5','#9cb8bb','#d9b0a0'][i%3]);}
+  else if(id==='desert'){rock(x,y,8,'#aa966c');if(i%3===0)reed(x,y,12,'#a4b785');}
+  else if(id==='pond'){reed(x,y,n,'#9ac779');if(i%3===0){r(x,h*.13,13,4,'#83a66b');r(x+3,h*.13-2,7,2,'#a1bf80');}}
+  else if(id==='swamp'||id==='woods'){reed(x,y,n,p[8]);r(x-5,y-4,13,4,'#675646');r(x-4,y-6,8,2,'#8a9668');}
+  else if(id==='submarine'){rock(x,y,11,'#596b7c');r(x,h*.15+(i*19)%Math.max(1,h*.5),2,2,'#8ad3d5');}
+  else{rock(x-4,y,id==='lake'?17:10,id==='lake'?'#788894':'#92a399');reed(x,y,n,'#6aca85');}
+ }
+ for(let i=0;i<15;i++)r(4+i*(w-6)/15,h-3-i%3,3,1,i%2?'#a6a493':'#65766d');
+ if(b.id!=='blue'){
+  r(0,0,w,h,b.id==='forest'?'#91c98612':b.id==='coral'?'#7dbbe719':'#364f9a24');
+  for(let i=0;i<4;i++){const x=10+i*(w-20)/4,y=h-6;if(b.id==='forest')reed(x,y,10+i%2*5,'#a1cf87');else if(b.id==='coral')coral(x,y,9,['#e7a0a3','#e2b779'][i%2]);else r(x,20+(i*29)%Math.max(1,h-35),2,2,'#9ccbe1');}
+ }
+}
+function drawBackground(t){paintTankHabitat(ctx,logicalW,logicalH,t,currentDecorTank,activeDecor('water'));}
 function drawBubble(b){pixelRect(b.x,b.y,2,2,'#d7f5ff');pixelRect(b.x+1,b.y+1,1,1,'#9bd1eb');}
 function drawFood(p){pixelRect(p.x,p.y,2,2,'#e2bf6a');pixelRect(p.x+1,p.y,1,1,'#b8883b');}
 
@@ -1308,7 +1364,7 @@ canvas.addEventListener('pointerdown',e=>{
   tickState();
   for(let i=displayFish.length-1;i>=0;i--){if(fishHit(displayFish[i],x,y)){openFishInfo(displayFish[i].record.id);save();return;}}
 });
-$('feed').onclick=()=>feedAt(logicalW*.5,logicalH*.18);
+$('feed').onclick=()=>{if(!tankFish().length){showToast('这个鱼缸还没有鱼儿');return;}feedAt(logicalW*.5,logicalH*.18);};
 $('dailyOpen').onclick=()=>openShopView('daily');
 // Use the same aquarium state and capacity rules for river catches.
 let selectedRod=rods.find(r=>r.id===state.rodId&&rodAvailable(r))||rods[0];
@@ -1472,7 +1528,7 @@ function renderBackgroundShop(root,ownedOnly=false,type=null){
  root.replaceChildren();
  for(const kind of ['room','water']){
   if(type&&type!==kind)continue;
-  const heading=document.createElement('h2');heading.className='shop-section-title';heading.textContent=kind==='room'?'房间背景':'水景背景';root.appendChild(heading);
+  const heading=document.createElement('h2');heading.className='shop-section-title';heading.textContent=kind==='room'?'房间背景':'水景背景 · '+tankName(currentDecorTank);root.appendChild(heading);
   for(const b of aquariumBackgrounds.filter(b=>b.type===kind&&(!ownedOnly||state.ownedBackgrounds.includes(b.id)))){
    const owned=state.ownedBackgrounds.includes(b.id),active=activeDecor(kind).id===b.id;
    const card=shopCard(root,b.name,b.desc,active?'使用中':owned?'已拥有 · 永久使用':coinLabel(b.price)+' · 永久拥有');
@@ -1480,7 +1536,7 @@ function renderBackgroundShop(root,ownedOnly=false,type=null){
    if(kind==='room'){
     const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox','0 0 360 500');svg.setAttribute('preserveAspectRatio','xMidYMid meet');svg.innerHTML=roomMarkup(b);preview.appendChild(svg);
    }else{
-    const cv=document.createElement('canvas');cv.width=180;cv.height=104;paintWaterBackground(cv.getContext('2d'),180,104,0,b);preview.appendChild(cv);
+    const cv=document.createElement('canvas');cv.width=180;cv.height=104;paintTankHabitat(cv.getContext('2d'),180,104,0,currentDecorTank,b);preview.appendChild(cv);
    }
    card.prepend(preview);
    const row=document.createElement('div');row.className='shop-buttons';
@@ -1579,7 +1635,7 @@ const landmarks={
  crabpot:'<g stroke="#604b32" stroke-width="2" fill="#be985f"><path d="M99 82h22v13H99z"/><path d="M104 82v13m6-13v13m6-13v13M99 88h22"/></g>'
 };
 function renderLocation(){
- const loc=selectedLocation;
+ const loc=selectedLocation;updateLocationTankCapacity();
  $('locationTitle').textContent=loc.name+(loc.id==='crabpot'?' · 收笼':'钓鱼');
  $('locationCaption').textContent=loc.desc+(legendTickets.some(t=>t.location===loc.id)?' · '+legendLocationStatus(loc.id):'');
  $('locationControls').classList.toggle('crabpot',loc.id==='crabpot');
@@ -1663,7 +1719,7 @@ function buildFishingMap(){
    $('mapListToggle').setAttribute('aria-expanded',String(open));
    if(open){$('mapListClose').focus({preventScroll:true});}
  }
- function syncSelection(){
+ function syncSelection(){updateLocationTankCapacity();
    $('pixelCurrentName').textContent=selectedLocation.name;
    $('pixelCurrentDesc').textContent=selectedLocation.desc+(legendTickets.some(t=>t.location===selectedLocation.id)?' · '+legendLocationStatus(selectedLocation.id):'');
    const pool=poolFor(selectedLocation.id);
@@ -1704,7 +1760,7 @@ function buildFishingMap(){
    button.append(name,count);button.onclick=()=>{if(activeRegion!==region.id)select(findLoc(rememberedRegionLocation[region.id]||region.ids[0]));};
    tabs.appendChild(button);
  }
- $('pixelCapacity').textContent=usedSpace()+' / '+CAPACITY;
+ updateLocationTankCapacity();
  $('pixelDex').textContent=discoveredSpecies.size+' / '+species.length;
  $('pixelStart').onclick=()=>{renderLocation();showFishingScreen('location');};
  $('mapListToggle').onclick=()=>{const open=list.classList.contains('hidden');toggleList(open);};
@@ -1822,7 +1878,7 @@ function armCatchReview(){
 }
 function syncCatchCapacity(){
  const pending=state.pendingCatch;if(!pending)return;
- const used=usedSpace(),needed=pending.fish.size,canKeep=used+needed<=CAPACITY;
+ const used=usedSpace(pending.location),needed=pending.fish.size,canKeep=used+needed<=CAPACITY;
  const owned=state.fish.filter(f=>f.species===pending.fish.species).length;
  const ownedLabel=owned===0?'尚未拥有该品种':'已有该品种 · '+owned+' 只';
  if($('catchOwnedCount').textContent!==ownedLabel)$('catchOwnedCount').textContent=ownedLabel;
@@ -1835,7 +1891,7 @@ function syncCatchCapacity(){
  $('catchRelease').disabled=locked;$('catchSell').disabled=locked||practice;
  $('catchActionHint').textContent=locked?'鱼获已捕获，请松手后重新点击。':practice?'结束后返回测试地图，可反复练习。':'选择后返回当前钓鱼地点。';
  $('catchSell').textContent='出售 '+coinLabel(catchPrice(pending.fish));
- $('catchStatus').textContent=practice?'挑战成功！'+difficultyLabel(speciesOf(pending.fish))+'。测试鱼获不进入鱼缸、不出售、不解锁正式图鉴。':canKeep?'尚未加入鱼缸。请选择处理方式。':'鱼缸已满，可以选择卖钱或放生。';
+ $('catchStatus').textContent=practice?'挑战成功！'+difficultyLabel(speciesOf(pending.fish))+'。测试鱼获不进入鱼缸、不出售、不解锁正式图鉴。':canKeep?'将放入'+tankName(pending.location)+'（'+used+' / '+CAPACITY+'）。请选择处理方式。':tankName(pending.location)+'已满，可以选择卖钱或放生。';
  $('catchLife').textContent=remainingDays(pending.fish)+' 天';
 }
 function renderCatchReview(){
@@ -1862,12 +1918,12 @@ function decideCatch(action){
  const keep=action==='keep';
  tickState();
  const fish=pending.fish,sale=catchPrice(fish);
- if(keep&&usedSpace()+fish.size>CAPACITY){syncCatchCapacity();save();return false;}
+ if(keep&&usedSpace(pending.location)+fish.size>CAPACITY){syncCatchCapacity();save();return false;}
  if(keep){
    // The attributes are fixed at capture; growth and hunger start when the fish enters the tank.
    fish.nextGrowth=Date.now()+GROWTH_INTERVAL;
    fish.hungerTick=Date.now();
-   state.fish.push(fish);displayFish.push(newDisplayFish(fish));
+   fish.birthLocation=pending.location;state.fish.push(fish);if(currentDecorTank===fish.birthLocation)rebuildDisplayFish();
  }else if(action==='sell'){
    state.soldCount=Math.min(Number.MAX_SAFE_INTEGER,state.soldCount+1);
    state.coins=Math.min(Number.MAX_SAFE_INTEGER,state.coins+sale);
@@ -1875,7 +1931,7 @@ function decideCatch(action){
  state.pendingCatch=null;catchPress=null;clearTimeout(catchUnlockTimer);catchUnlockTimer=null;catchUnlockAt=0;
  save();
  showFishingScreen('location');
- $('catchFeedback').textContent=practice?'测试成功！可以继续练习或更换难度。':keep?'已放入鱼缸：'+speciesOf(fish).name+'（昵称：'+fish.name+'）':action==='sell'?'已出售：'+speciesOf(fish).name+'，获得 '+coinLabel(sale):'已放生：'+speciesOf(fish).name;
+ $('catchFeedback').textContent=practice?'测试成功！可以继续练习或更换难度。':keep?'已放入'+tankName(fish.birthLocation)+'：'+speciesOf(fish).name+'（昵称：'+fish.name+'）':action==='sell'?'已出售：'+speciesOf(fish).name+'，获得 '+coinLabel(sale):'已放生：'+speciesOf(fish).name;
  $('catchFeedback').classList.remove('hidden');
  return true;
 }
@@ -2096,7 +2152,7 @@ $('escapeRodSelect').onchange=e=>{if(!e.target.disabled&&!fishingSession)setRod(
 function finishFishing(sp,locId){
  if(!sp||state.pendingCatch)return;
  resetFishing();tickState();if(locId!=='test')rememberSpecies(sp.id);recordDailyCatch(state,sp,locId);
- const fish=createFish(undefined,Date.now(),sp);
+ const fish=createFish(undefined,Date.now(),sp,locId);
  state.pendingCatch={fish,location:locId};
  fishingFeedback('');renderCatchReview();showFishingScreen('catch');
  $('catchReview').querySelector('.catch-scroll').scrollTop=0;
