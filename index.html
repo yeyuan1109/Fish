@@ -338,9 +338,9 @@ canvas{touch-action:none}
 /* V1.13.3: escaped-fish result, with deliberate return. */
 #escapeReview{position:absolute;inset:0;z-index:9;background:#102833;display:flex;flex-direction:column;overflow:hidden;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
 #escapeReview header{flex:none}#escapeHeading:focus{outline:none}
-.escape-actions{flex:none;padding:10px 14px 12px;background:#183948;border-bottom:3px solid #294c59}
-#escapeBack{width:100%;min-height:49px;touch-action:manipulation}
-#escapeBack:disabled{opacity:.48;transform:none;cursor:default}
+.escape-actions{flex:none;display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:10px;padding:10px 14px 12px;background:#183948;border-bottom:3px solid #294c59}
+#escapeBack,#escapeExit{width:100%;min-height:49px;touch-action:manipulation;font-size:16px}
+#escapeReview button:disabled,#escapeReview select:disabled{opacity:.48;transform:none;cursor:default}
 .escape-scroll{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;touch-action:pan-y;padding:14px}
 .escape-card{background:#264453;border:3px solid #93b3bd;box-shadow:0 4px 0 #0d2129;text-align:center;padding:16px 12px}
 .escape-card h2{color:#f4b28e;font-size:24px;margin:0 0 12px}
@@ -348,6 +348,12 @@ canvas{touch-action:none}
 #escapeSpecies{font-size:21px;color:#fff6c8;display:block;margin:8px 0}
 #escapeReason{font-size:13px;color:#d4e4d7;line-height:1.6;margin:12px 0 0}
 .escape-card small{color:#b5d3d0;font-size:11px}
+/* V1.13.5: adjust equipment after an escaped fish. */
+.escape-equipment{margin-top:14px;padding:12px;background:#264453;border:3px solid #93b3bd;box-shadow:0 4px 0 #0d2129}
+.escape-equipment h2{font-size:16px;color:#fff6c8;margin:0 0 12px}
+.escape-equipment label{display:block;color:#b5d3d0;font-size:12px;margin:10px 0 5px}
+.escape-equipment select{width:100%;font:inherit;font-size:16px;padding:12px 8px;color:#fff6c8;background:#183948;border:3px solid #6d92a0;border-radius:0;min-height:48px;touch-action:manipulation}
+.escape-equipment small{display:block;color:#b5d3d0;font-size:11px;line-height:1.5;margin-top:10px}
 /* V1.13.4: large, isolated fishing button anchored below the scrolling controls. */
 #river .river-controls{flex:0 1 auto;min-height:0;padding-bottom:0}
 #river .fishing-action-zone{flex:none;padding:20px 14px 24px;background:#102833}
@@ -538,13 +544,19 @@ canvas{touch-action:none}
 </div>
 <div id="escapeReview" class="hidden" aria-hidden="true" inert>
  <header><div><h1 id="escapeHeading" tabindex="-1">钓鱼失败</h1><small id="escapeLocation"></small></div><span class="tag">已逃脱</span></header>
- <div class="escape-actions"><button type="button" class="primary" id="escapeBack">继续钓鱼</button></div>
+ <div class="escape-actions"><button type="button" class="primary" id="escapeBack">继续钓鱼</button><button type="button" id="escapeExit">退出钓鱼</button></div>
  <div class="escape-scroll">
   <div class="escape-card">
    <h2>鱼跑了！</h2>
    <canvas id="escapeArt" width="156" height="92" aria-label="逃脱鱼种的像素外观"></canvas>
    <small>刚刚逃跑的鱼</small><strong id="escapeSpecies"></strong>
    <p id="escapeReason" role="status"></p>
+  </div>
+  <div class="escape-equipment">
+   <h2>调整渔具</h2>
+   <label for="escapeRodSelect">更换鱼竿</label><select id="escapeRodSelect"></select>
+   <label for="escapeTackleSelect">更换装备 / 配件</label><select id="escapeTackleSelect"></select>
+   <small>调整后自动保存，下次钓鱼立即生效。</small>
   </div>
  </div>
 </div>
@@ -1073,22 +1085,24 @@ let fishingSession=null;
 let reelPointer=null,suppressFishingClick=false;
 for(const rod of rods){
  const option=document.createElement('option');option.value=rod.id;option.textContent=rod.name;
- $('rodSelect').appendChild(option);
+ $('rodSelect').appendChild(option);$('escapeRodSelect').appendChild(option.cloneNode(true));
 }
 function renderRod(){
- $('rodSelect').value=selectedRod.id;
+ $('rodSelect').value=selectedRod.id;$('escapeRodSelect').value=selectedRod.id;
  $('rodHint').textContent=selectedLocation.id==='test'?'所有鱼竿均可挑战难度 130 的传说鱼；已装备配件正常生效，练习不消耗耐久。':'不同鱼竿有不同的钓鱼表现，可以自由尝试。';
  renderTackleSelect();
 }
 
 function renderTackleSelect(){
- const select=$('tackleSelect');select.replaceChildren();
+ for(const select of [$('tackleSelect'),$('escapeTackleSelect')]){
+ select.replaceChildren();
  const empty=document.createElement('option');empty.value='';empty.textContent='不装备配件';select.appendChild(empty);
  for(const item of tackleItems){
   if(!state.tackle[item.id])continue;
   const option=document.createElement('option');option.value=item.id;option.textContent=item.name+' · 剩余 '+state.tackle[item.id]+' 次';select.appendChild(option);
  }
  select.value=state.equippedTackle||'';
+ }
 }
 function equipTackle(id){
  if(fishingSession)return false;
@@ -1640,23 +1654,29 @@ function showEscapedFish(sp,locId,reason){
  $('escapeSpecies').textContent=sp.name;
  $('escapeReason').textContent=reason;
  renderSpritePreview('escapeArt',sp.id);
- const back=$('escapeBack');
- escapePress=null;clearTimeout(escapeTimer);escapeUnlockAt=performance.now()+700;back.disabled=true;
+ renderRod();
+ const controls=['escapeBack','escapeExit','escapeRodSelect','escapeTackleSelect'].map(id=>$(id));
+ escapePress=null;clearTimeout(escapeTimer);escapeUnlockAt=performance.now()+700;controls.forEach(el=>el.disabled=true);
  showFishingScreen('escape');
  $('escapeReview').querySelector('.escape-scroll').scrollTop=0;
- escapeTimer=setTimeout(()=>{back.disabled=false;escapeTimer=null;},720);
+ escapeTimer=setTimeout(()=>{controls.forEach(el=>el.disabled=false);escapeTimer=null;},720);
 }
-$('escapeBack').addEventListener('pointerdown',e=>{
- escapePress=null;
- if(e.button===0&&!$('escapeBack').disabled&&performance.now()>=escapeUnlockAt)escapePress={pointer:e.pointerId,released:false};
-});
-$('escapeBack').addEventListener('pointerup',e=>{if(escapePress?.pointer===e.pointerId)escapePress.released=true;});
-$('escapeBack').addEventListener('pointercancel',()=>{escapePress=null;});
-$('escapeBack').onclick=e=>{
- const fresh=escapePress?.released;escapePress=null;
- if($('escapeBack').disabled||performance.now()<escapeUnlockAt||(!fresh&&e.detail!==0))return;
- showFishingScreen('location');
-};
+for(const [id,screen] of [['escapeBack','location'],['escapeExit','map']]){
+ const button=$(id);
+ button.addEventListener('pointerdown',e=>{
+  escapePress=null;
+  if(e.button===0&&!button.disabled&&performance.now()>=escapeUnlockAt)escapePress={id,pointer:e.pointerId,released:false};
+ });
+ button.addEventListener('pointerup',e=>{if(escapePress?.id===id&&escapePress.pointer===e.pointerId)escapePress.released=true;});
+ button.addEventListener('pointercancel',()=>{escapePress=null;});
+ button.onclick=e=>{
+  const fresh=escapePress?.id===id&&escapePress.released;escapePress=null;
+  if(button.disabled||performance.now()<escapeUnlockAt||(!fresh&&e.detail!==0))return;
+  showFishingScreen(screen);
+ };
+}
+$('escapeRodSelect').onchange=e=>{if(!e.target.disabled&&!fishingSession)setRod(e.target.value);};
+$('escapeTackleSelect').onchange=e=>{if(!e.target.disabled&&!equipTackle(e.target.value))renderTackleSelect();};
 function finishFishing(sp,locId){
  if(!sp||state.pendingCatch)return;
  resetFishing();tickState();if(locId!=='test')rememberSpecies(sp.id);
