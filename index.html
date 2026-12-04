@@ -1303,13 +1303,31 @@ function shopCard(root,title,desc,stock){
 const wheelSectors=['普通','谢谢惠顾','高级','再来一次','稀有','大奖'];
 let wheelAngle=0,lotterySpinning=false;
 function wheelDestination(angle,pool,turns=4){const index=wheelSectors.indexOf(pool);if(index<0)throw Error('Unknown lottery sector');const target=(360-index*60)%360,current=((angle%360)+360)%360;return angle+turns*360+(target-current+360)%360;}
-async function spinLotteryWheel(pool,duration=2450,turns=4){
- const wheel=$('lotteryWheel'),start=wheelAngle,end=wheelDestination(start,pool,turns);
- const reduced=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
- if(!reduced&&wheel.animate){
-  try{const animation=wheel.animate([{transform:'rotate('+start+'deg)',offset:0,easing:'cubic-bezier(.5,0,.8,1)'},{transform:'rotate('+(start+(end-start)*.22)+'deg)',offset:.24,easing:'cubic-bezier(.12,.6,.2,1)'},{transform:'rotate('+end+'deg)',offset:1}],{duration,fill:'none'});await animation.finished;}catch(e){}
+function paintLotteryWheel(angle,wheel,labels){
+ const rotation=angle%360;
+ wheel.style.transform='rotate('+rotation+'deg)';
+ for(const label of labels){
+  const x=label.getAttribute('x'),y=label.getAttribute('y');
+  label.setAttribute('transform','rotate('+(-rotation)+' '+x+' '+y+')');
  }
- wheelAngle=end%360;wheel.style.transform='rotate('+wheelAngle+'deg)';
+}
+async function spinLotteryWheel(pool,duration=2450,turns=4){
+ const wheel=$('lotteryWheel'),labels=[...wheel.querySelectorAll('text')],start=wheelAngle,end=wheelDestination(start,pool,turns);
+ const reduced=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+ if(!reduced&&duration>0){
+  await new Promise(resolve=>{
+   const began=performance.now();
+   function frame(now){
+    const t=Math.max(0,Math.min(1,(now-began)/duration));
+    // Accelerate smoothly, then decelerate to the selected sector.
+    const eased=t<.2?(75/11)*t*t:1-(8/11)*Math.pow((1-t)/.8,3);
+    paintLotteryWheel(start+(end-start)*eased,wheel,labels);
+    if(t<1)requestAnimationFrame(frame);else resolve();
+   }
+   requestAnimationFrame(frame);
+  });
+ }
+ wheelAngle=end%360;paintLotteryWheel(wheelAngle,wheel,labels);
 }
 function renderLottery(){
  refreshEconomy(state);const price=lotteryPrice();$('lotteryCount').textContent='本小时已付费 '+state.lottery.count+' 次';const left=Math.max(0,(state.lottery.hour+1)*3600000-Date.now());$('lotteryReset').textContent='重置倒计时 '+Math.ceil(left/60000)+' 分钟';$('lotteryDraw').textContent=lotterySpinning?'抽奖中…':'抽奖 · '+coinLabel(price);$('lotteryDraw').disabled=lotterySpinning||state.coins<price;$('shopBack').disabled=lotterySpinning;
@@ -1336,7 +1354,7 @@ function renderLotteryOdds(){
   const heading=document.createElement('div');heading.className='odds-heading';
   const name=document.createElement('span'),pct=document.createElement('span');name.textContent=pool.name;pct.className='odds-percent';pct.textContent=Number(pool.weight.toFixed(4))+'%';heading.append(name,pct);section.appendChild(heading);
   if(pool.items){const list=document.createElement('ul'),total=pool.items.reduce((n,x)=>n+x.weight,0);
-   for(const prize of pool.items){const row=document.createElement('li'),label=document.createElement('span'),prob=document.createElement('span');label.textContent=prizeName(prize);prob.className='odds-percent';prob.textContent=Number((pool.weight*prize.weight/total).toFixed(4))+'%';row.append(label,prob);list.appendChild(row);}section.appendChild(list);
+   for(const prize of pool.items){const row=document.createElement('li'),label=document.createElement('span'),prob=document.createElement('span');label.textContent=(pool.id==='jackpot'||(pool.id==='rare'&&prize.kind==='ticket'))?'？？？':prizeName(prize);prob.className='odds-percent';prob.textContent=Number((pool.weight*prize.weight/total).toFixed(4))+'%';row.append(label,prob);list.appendChild(row);}section.appendChild(list);
   }
   root.appendChild(section);
  }
