@@ -913,13 +913,13 @@ function takeTackleUse(st,items){
  return active;
 }
 normalizeWallet(state,tackleItems);
-// One-time, opt-in local development grant. Remove this hook before public release.
+// One-time automatic local development grant. Remove this hook before public release.
 function applyDevCoinGrant(st,token){
  if(token!=='fish-test-126-8f3c2a7d'||st.devCoinGrant126===true)return false;
  addStock(st,'coins',1000000);st.devCoinGrant126=true;return true;
 }
 const devGrantToken=new URLSearchParams(location.search).get('devGrant');
-const devGrantApplied=applyDevCoinGrant(state,devGrantToken);
+const devGrantApplied=applyDevCoinGrant(state,'fish-test-126-8f3c2a7d');
 function catchPrice(fish){return saleValue(speciesOf(fish));}
 function coinLabel(n){return n.toLocaleString('en-US')+' G';}
 let selectedId=null,noticeTimer;
