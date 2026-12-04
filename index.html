@@ -556,7 +556,7 @@ canvas{touch-action:none}
   <div class="shop-view hidden" data-shop-view="tackle-bar" aria-hidden="true" inert><p class="ticket-note">配件在收线时消耗。40%档位每周限购15件，同类配件只能装备一种。</p><div id="shopItems-bar" class="shop-list"></div></div>
   <div class="shop-view hidden" data-shop-view="tackle-loss" aria-hidden="true" inert><p class="ticket-note">配件在收线时消耗。40%档位每周限购15件，同类配件只能装备一种。</p><div id="shopItems-loss" class="shop-list"></div></div>
   <div class="shop-view hidden" data-shop-view="tackle-gain" aria-hidden="true" inert><p class="ticket-note">配件在收线时消耗。40%档位每周限购15件，同类配件只能装备一种。</p><div id="shopItems-gain" class="shop-list"></div></div>
-  <div class="shop-view hidden" data-shop-view="tickets" aria-hidden="true" inert><p class="ticket-note">永久解锁指定水域的传说鱼。兑换将消耗鱼缸里的对应鱼和金币；二代需要先解锁初代。</p><div id="shopTickets" class="shop-list"></div></div>
+  <div class="shop-view hidden" data-shop-view="tickets" aria-hidden="true" inert><p class="ticket-note">永久解锁指定水域的传说鱼。兑换将消耗鱼缸里的对应鱼和金币。</p><div id="shopTickets" class="shop-list"></div></div>
   <div class="shop-view hidden" data-shop-view="special" aria-hidden="true" inert><p class="ticket-note">特殊道具仅可抽奖获得。在钓鱼界面选择使用。</p><div id="shopSpecial" class="shop-list"></div></div>
   <div class="shop-view hidden" data-shop-view="daily" aria-hidden="true" inert><p class="ticket-note">每日当地时间0点重置。仅正式钓鱼计入，完成后领取金币，逾期未领取的奖励不保留。</p><div id="dailyTasks" class="shop-list"></div></div>
  </div>
@@ -1366,10 +1366,10 @@ function renderLegendTickets(){
  const root=$('shopTickets');root.replaceChildren();
  for(const ticket of legendTickets){
   const sp=species.find(f=>f.id===ticket.id),loc=fishingLocations.find(l=>l.id===ticket.location),done=state.legendUnlocked.includes(ticket.id),materials=ticketMaterials(state,ticket),have=materials.filter(m=>m.fish).length;
-  const card=shopCard(root,sp.name+'门票',loc.name+' · '+(ticket.requires?'第二代':'初代')+' · '+coinLabel(ticket.price),done?'已永久解锁':'鱼缸材料 '+have+'/'+materials.length+(ticket.requires&&!state.legendUnlocked.includes(ticket.requires)?' · 需先解锁初代':''));
+  const card=shopCard(root,sp.name+'门票',loc.name+' · '+coinLabel(ticket.price),done?'已永久解锁':'鱼缸材料 '+have+'/'+materials.length);
   if(done){card.classList.add('ticket-done');continue;}
   const list=document.createElement('div');list.className='ticket-materials';
-  for(const m of materials){const chip=document.createElement('span');chip.classList.toggle('ready',!!m.fish);chip.textContent=(m.fish?'✓ ':'缺 ')+species.find(f=>f.id===m.id).name;list.appendChild(chip);}
+  for(const m of materials){const chip=document.createElement('span');chip.classList.toggle('ready',!!m.fish);chip.textContent=(m.fish?'✓ ':'')+species.find(f=>f.id===m.id).name;list.appendChild(chip);}
   const row=document.createElement('div');row.className='shop-buttons';const buy=document.createElement('button');buy.type='button';buy.className='primary';buy.textContent='兑换 '+coinLabel(ticket.price);buy.disabled=!canBuyTicket(state,ticket);
   buy.onclick=()=>{if(!canBuyTicket(state,ticket))return;if(!window.confirm('兑换'+sp.name+'门票？将永久消耗鱼缸中所需鱼各一条及 '+coinLabel(ticket.price)+'。'))return;if(!buyLegendTicket(state,ticket))return;rebuildDisplayFish();save();renderShop();$('shopFeedback').textContent='已永久解锁 '+sp.name+' · '+loc.name;};
   row.appendChild(buy);card.append(list,row);
