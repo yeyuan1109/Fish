@@ -1108,7 +1108,8 @@ function remainingDays(f){return Math.max(5,Math.ceil((f.expireAt-Date.now())/DA
 function hungerText(f){const ratio=fishRatio(f);if(ratio>=1)return '吃饱了';if(ratio>=.7)return '有点撑';if(ratio>=.35)return '还想再吃';return '很饿';}
 function mealStatus(f){const need=mealNeeded(f.size),eat=clamp(Math.floor(f.meal||0),0,need);return {need,eat,left:Math.max(0,need-eat),percent:Math.round(eat/need*100)}}
 let displayFish=[],food=[],bubbles=[],W=300,H=420,SCALE=2,logicalW=150,logicalH=210;
-function newDisplayFish(record){return {record,x:rand(20,130),y:rand(20,145),vx:Math.random()<.5?-1:1,vy:rand(-.15,.15),speed:rand(9.5,10.5)*personalityOf(record).speed,turn:rand(2,6)*personalityOf(record).turn,frame:Math.random()<.5?0:1,p:rand(0,9999)}}
+function tankWaterTop(id=currentDecorTank){return id==='lake'?Math.ceil(logicalH*.2):0;}
+function newDisplayFish(record){return {record,x:rand(20,130),y:rand(tankWaterTop(record.birthLocation)+20,Math.max(tankWaterTop(record.birthLocation)+21,logicalH-35)),vx:Math.random()<.5?-1:1,vy:rand(-.15,.15),speed:rand(9.5,10.5)*personalityOf(record).speed,turn:rand(2,6)*personalityOf(record).turn,frame:Math.random()<.5?0:1,p:rand(0,9999)}}
 const tankFood=new Map(),fishMotionCache=new Map();
 function rebuildDisplayFish(){for(const f of displayFish)fishMotionCache.set(f.record.id,f);const live=new Set(state.fish.map(f=>f.id));for(const id of fishMotionCache.keys())if(!live.has(id))fishMotionCache.delete(id);displayFish=tankFish().map(rec=>{const ex=fishMotionCache.get(rec.id);if(ex){ex.record=rec;return ex;}const df=newDisplayFish(rec);fishMotionCache.set(rec.id,df);return df;});}
 function switchTank(id){if(!validTank(id)||id===currentDecorTank)return;closeModal();tankFood.set(currentDecorTank,food);currentDecorTank=id;state.activeTank=id;food=tankFood.get(id)||[];rebuildDisplayFish();applyRoomDecor();save();}
@@ -1241,7 +1242,80 @@ function paintAnglerHabitat(c,w,h,b){
  c.imageSmoothingEnabled=false;c.drawImage(anglerHabitatCache.get(key),0,0,w,h);
 }
 
+
+/* Alpine lake: pixel scenery follows the approved snow-peak and waterfall concept. */
+const lakeHabitatCache=new Map();
+function paintLakeHabitat(c,w,h,b){
+ const key=b.id;
+ if(!lakeHabitatCache.has(key)){
+  const tile=document.createElement('canvas');tile.width=240;tile.height=320;
+  const g=tile.getContext('2d');g.imageSmoothingEnabled=false;
+  const r=(x,y,ww,hh,col)=>{g.fillStyle=col;g.fillRect(Math.round(x),Math.round(y),Math.round(ww),Math.round(hh));};
+  const shape=(pts,col)=>{for(let y=0;y<320;y++){const xs=[];for(let i=0,j=pts.length-1;i<pts.length;j=i++){const [ax,ay]=pts[j],[bx,by]=pts[i];if((ay>y)!==(by>y))xs.push(ax+(y-ay)*(bx-ax)/(by-ay));}xs.sort((a,b)=>a-b);for(let i=0;i+1<xs.length;i+=2){const x=Math.floor(xs[i]);r(x,y,Math.ceil(xs[i+1])-x,1,col);}}};
+  const pine=(x,y,n,col='#225e53')=>{r(x-1,y-n*.55,3,n*.55,'#314f4e');for(let j=0;j<4;j++){const top=y-n+j*n*.18,half=n*(.12+j*.052);shape([[x,top],[x-half,top+n*.38],[x+half,top+n*.38]],col);}shape([[x,y-n],[x-4,y-n*.64],[x,y-n*.64]],'#398272');};
+  r(0,0,240,320,'#52b4e0');
+  for(let i=0;i<4;i++)r(0,i*15,240,15,['#3a9ed8','#55b6e0','#76c8e6','#94d8e7'][i]);
+  // Block clouds and layered snow-covered mountains.
+  for(const [x,y,n] of [[47,16,19],[159,18,23],[207,9,15]]){r(x,y,n,4,'#c7ebf3');r(x+4,y-4,n*.58,4,'#e1f5f5');r(x-5,y+3,n+8,3,'#a5d8e9');}
+  shape([[0,60],[35,35],[58,44],[83,24],[106,47],[139,23],[167,43],[189,28],[240,50],[240,74],[0,74]],'#719dc4');
+  shape([[24,71],[58,47],[84,41],[112,8],[143,38],[156,40],[179,62],[240,66],[240,76],[0,76]],'#3b729e');
+  shape([[58,60],[84,41],[112,8],[129,28],[143,38],[134,36],[122,28],[117,20],[118,32],[108,26],[98,41],[93,36],[82,49]],'#e4f4f5');
+  shape([[112,8],[143,38],[179,62],[141,48],[126,43],[118,29]],'#679cbd');
+  shape([[36,59],[64,28],[85,47],[78,45],[69,39],[63,43],[56,42],[48,52]],'#d6eff0');
+  shape([[151,58],[173,27],[203,57],[188,47],[177,40],[171,36],[164,47]],'#c6e5ed');
+  for(let i=0;i<40;i++){const x=i*6,y=67+((i*11)%5),n=8+(i*13)%15;pine(x,y,n,i%3===0?'#367c74':'#286c68');}
+  // Rocky shorelines frame a central blue lake.
+  shape([[0,19],[15,31],[22,39],[37,44],[46,56],[62,65],[0,70]],'#53776d');
+  shape([[240,16],[220,25],[211,37],[198,42],[191,55],[173,65],[240,70]],'#587b73');
+  shape([[0,32],[17,40],[33,49],[42,59],[56,65],[0,68]],'#738b9e');
+  shape([[240,28],[223,40],[214,45],[202,58],[181,66],[240,68]],'#728c9b');
+  shape([[0,32],[17,40],[25,44],[12,42],[6,39],[0,39]],'#bed0d1');
+  shape([[240,28],[223,40],[214,45],[202,58],[219,47],[231,40],[240,37]],'#b6cbd0');
+  for(const [x,y,n] of [[7,34,32],[19,39,27],[29,44,23],[222,31,30],[210,43,26],[232,26,24],[198,51,18]])pine(x,y,n,'#245d4a');
+  shape([[0,34],[12,34],[24,43],[35,45],[42,53],[31,50],[17,43],[0,40]],'#83b85f');
+  shape([[240,26],[229,29],[213,38],[200,49],[194,54],[209,48],[227,36],[240,34]],'#96c466');
+  // Waterfall at the right bank, entirely pixel blocks.
+  shape([[206,39],[214,38],[213,51],[210,61],[202,67],[193,67],[202,59]],'#56c9df');
+  shape([[207,40],[211,39],[210,53],[207,62],[199,66],[195,66],[203,59]],'#d9fbff');
+  r(206,44,2,10,'#91e4f2');r(202,59,3,5,'#c5f3fa');r(193,66,23,2,'#ddfcf8');
+  // Waterline is exactly one fifth of the scene; swimming stays below it.
+  for(let i=0;i<8;i++)r(0,64+i*32,240,32,['#126b89','#146680','#105e7a','#115470','#104963','#123f59','#163b52','#19394c'][i]);
+  for(const [x,ww,dx,col] of [[40,15,-55,'#247d94'],[78,18,-39,'#29859b'],[105,24,-14,'#2f899e'],[145,12,38,'#23758d']])shape([[x,64],[x+ww,64],[x+ww+dx,234],[x+dx-13,259]],col);
+  for(let i=0;i<45;i++){const x=(i*37+7)%240,y=64+(i*11)%19;r(x,y,4+i%5*3,i%4===0?2:1,['#56bed0','#9ce1e6','#d0f6ef','#287f98'][i%4]);}
+  r(0,64,240,1,'#a9edf0');r(0,66,240,1,'#218ba4');
+  // Underwater ledges with slate faces and sunlit blue edges.
+  const ledge=(pts,col,highlight)=>{shape(pts,col);for(let i=0;i<pts.length-1;i++){const [x,y]=pts[i];if(y<265)r(x,y,5,2,highlight);}};
+  ledge([[0,122],[23,129],[43,146],[45,164],[67,172],[78,190],[72,217],[101,233],[94,272],[0,293]],'#16526e','#327d93');
+  shape([[0,125],[25,137],[34,156],[26,177],[47,186],[53,211],[80,231],[75,265],[0,280]],'#123e59');
+  shape([[240,132],[216,145],[203,170],[185,181],[177,205],[151,224],[146,276],[240,292]],'#1c5871');
+  shape([[240,138],[222,154],[217,179],[194,194],[184,220],[165,239],[170,277],[240,280]],'#17465e');
+  shape([[0,286],[27,270],[53,277],[82,270],[110,279],[145,269],[173,278],[204,269],[240,281],[240,320],[0,320]],'#28647b');
+  shape([[0,298],[35,285],[79,294],[118,283],[162,295],[208,282],[240,297],[240,320],[0,320]],'#397d8e');
+  const rock=(x,y,n,green=false)=>{
+   shape([[x,y],[x+n*.09,y-n*.42],[x+n*.35,y-n*.72],[x+n*.69,y-n*.66],[x+n*.91,y-n*.37],[x+n,y]],'#25465d');
+   shape([[x+n*.09,y-n*.42],[x+n*.35,y-n*.72],[x+n*.69,y-n*.66],[x+n*.91,y-n*.37],[x+n*.57,y-n*.43],[x+n*.29,y-n*.5]],'#84aabd');
+   shape([[x+n*.09,y-n*.42],[x+n*.29,y-n*.5],[x+n*.57,y-n*.43],[x+n*.41,y],[x,y]],'#527d96');
+   shape([[x+n*.57,y-n*.43],[x+n*.91,y-n*.37],[x+n,y],[x+n*.41,y]],'#315a73');
+   if(green){shape([[x+n*.25,y-n*.64],[x+n*.38,y-n*.72],[x+n*.67,y-n*.66],[x+n*.76,y-n*.55],[x+n*.5,y-n*.56]],'#79a760');r(x+n*.37,y-n*.66,n*.2,2,'#a9cc77');}
+  };
+  for(const [x,y,n,green] of [[-4,307,57,true],[55,319,33,false],[175,304,57,true],[207,319,36,false],[138,320,27,true],[86,287,25,false],[118,294,23,false],[34,319,18,false],[163,317,14,false]])rock(x,y,n,green);
+  for(let i=0;i<60;i++){const x=4+(i*41)%232,y=306+(i*17)%14;r(x,y,2+i%4,1+i%2,['#86b6bb','#528c99','#2e657d','#aec9bc'][i%4]);}
+  // Distinct clusters of alpine aquatic plants, open swimming area in the centre.
+  const weed=(x,y,n,col)=>{
+   for(let j=0;j<n;j+=3){const dx=Math.round(Math.sin(j*.09)*3);r(x+dx,y-j,2,3,col);if(j%9===0&&j>2){const side=j%18===0?-1:1;shape([[x+dx,y-j],[x+dx+side*8,y-j-4],[x+dx+side*9,y-j-1],[x+dx+side*3,y-j+2]],col);r(x+dx+side*4,y-j-3,2,2,'#b1d66e');}}
+  };
+  for(const [x,y,n,col] of [[12,280,66,'#609c65'],[18,281,43,'#8dbb66'],[38,318,24,'#a1c96b'],[46,318,30,'#6caa65'],[65,313,39,'#94bc62'],[186,292,42,'#5c9b66'],[219,305,51,'#7cba65'],[232,307,69,'#a4cb6c'],[200,320,24,'#91bf64']])weed(x,y,n,col);
+  for(let i=0;i<22;i++){const x=(i*47+11)%240,y=86+(i*37)%205;r(x,y,1,1,i%5===0?'#82c9d7':'#397f96');}
+  if(b.id==='forest'){weed(79,318,37,'#8fca7c');weed(156,315,29,'#9acb76');}
+  else if(b.id==='coral'){for(const x of [27,161,206]){r(x,295,3,17,'#db9da8');r(x-5,298,7,3,'#db9da8');r(x+2,303,7,3,'#e5b4a4');}}
+  else if(b.id==='deep'){r(0,68,240,252,'#1b326b32');for(let i=0;i<15;i++)r((i*29+15)%240,85+(i*53)%210,2,2,'#76b6d1');}
+  lakeHabitatCache.set(key,tile);
+ }
+ c.imageSmoothingEnabled=false;c.drawImage(lakeHabitatCache.get(key),0,0,w,h);
+}
+
 function paintTankHabitat(c,w,h,t,id,b){
+ if(id==='lake'){paintLakeHabitat(c,w,h,b);return;}
  if(id==='river'){paintAnglerHabitat(c,w,h,b);return;}
  const loc=tankLocations.find(l=>l.id===id)||tankLocations[0],p=loc.palette;
  const r=(x,y,ww,hh,col)=>{c.fillStyle=col;c.fillRect(Math.round(x),Math.round(y),Math.round(ww),Math.round(hh));};
@@ -1463,7 +1537,7 @@ canvas.addEventListener('pointerdown',e=>{
   tickState();
   for(let i=displayFish.length-1;i>=0;i--){if(fishHit(displayFish[i],x,y)){openFishInfo(displayFish[i].record.id);save();return;}}
 });
-$('feed').onclick=()=>{if(!tankFish().length){showToast('这个鱼缸还没有鱼儿');return;}feedAt(logicalW*.5,logicalH*.18);};
+$('feed').onclick=()=>{if(!tankFish().length){showToast('这个鱼缸还没有鱼儿');return;}feedAt(logicalW*.5,Math.max(logicalH*.18,tankWaterTop()+18));};
 $('dailyOpen').onclick=()=>openShopView('daily');
 // Use the same aquarium state and capacity rules for river catches.
 let selectedRod=rods.find(r=>r.id===state.rodId&&rodAvailable(r))||rods[0];
@@ -2394,10 +2468,10 @@ function loop(ms){
         df.y+=(Math.sin(t*1.5+df.p)*wave+df.vy)*df.speed*dt;
       }
     }
-    const d=fishDimensions(f),margin=Math.ceil(d.w/2)+d.tail+3;if(df.x<margin){df.x=margin;df.vx=1;}if(df.x>logicalW-margin){df.x=logicalW-margin;df.vx=-1;}const verticalMargin=Math.max(10,Math.ceil(d.h/2)+(legendaryTicket(f.species)?9:2));if(df.y<verticalMargin){df.y=verticalMargin;}if(df.y>logicalH-22-verticalMargin){df.y=logicalH-22-verticalMargin;}
+    const d=fishDimensions(f),margin=Math.ceil(d.w/2)+d.tail+3;if(df.x<margin){df.x=margin;df.vx=1;}if(df.x>logicalW-margin){df.x=logicalW-margin;df.vx=-1;}const verticalMargin=Math.max(10,Math.ceil(d.h/2)+(legendaryTicket(f.species)?9:2));const minY=tankWaterTop()+verticalMargin;if(df.y<minY){df.y=minY;}if(df.y>logicalH-22-verticalMargin){df.y=logicalH-22-verticalMargin;}
   }
-  for(const b of bubbles){b.y-=b.v*60*dt;if(b.y<-3){b.y=logicalH-14;b.x=rand(2,logicalW-2);}}
-  drawBackground(t);for(const b of bubbles)drawBubble(b);for(const p of food)drawFood(p);for(const df of displayFish)drawFish(df,t);
+  for(const b of bubbles){b.y-=b.v*60*dt;if(b.y<tankWaterTop()-3){b.y=logicalH-14;b.x=rand(2,logicalW-2);}}
+  drawBackground(t);for(const b of bubbles)if(b.y>=tankWaterTop())drawBubble(b);for(const p of food)drawFood(p);for(const df of displayFish)drawFish(df,t);
   if(catalogSelected&&!document.hidden){const sp=species.find(x=>x.id===catalogSelected);if(sp){const frame=spritePhase(sp.id,t);if(frame!==lastCatalogFrame){lastCatalogFrame=frame;paintCatalogSprite($('catalogArt'),sp,frame);}}}
   requestAnimationFrame(loop);
 }
