@@ -353,6 +353,9 @@ canvas{touch-action:none}
 /* V1.13.4: large, isolated fishing button anchored below the scrolling controls. */
 #river .river-controls{flex:0 1 auto;min-height:0;padding-bottom:0}
 #river .fishing-action-zone{flex:none;padding:20px 14px 24px;background:#102833}
+/* Prevent iOS text selection/copy callouts during rapid fishing taps. */
+#river,#river *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#river .river-controls.busy:has(#catchFeedback.hidden){display:none}
 #river .river-controls.busy{flex:none;padding-top:8px;padding-bottom:0;border-top-width:0}
 #river .river-controls.busy #catchFeedback{margin-bottom:0}
 @media(max-height:480px){#river .river-art{min-height:100px}#river .river-controls.busy #catchFeedback{min-height:30px;padding:4px 8px}}
@@ -1728,7 +1731,7 @@ function startReel(){
  if(tackles.length){renderTackleSelect();save();}
  $('castRod').classList.remove('bite');$('castRod').classList.add('reeling');$('castRod').textContent='按住收线 ↑';
  $('castRod').setAttribute('aria-label','按住让绿色区域上升，松开让它下降');
- $('reelPanel').classList.remove('hidden');fishingFeedback('鱼已上钩！');
+ $('reelPanel').classList.remove('hidden');fishingFeedback('');
  paintReel(f.game);
 }
 function paintReel(g){
@@ -1796,6 +1799,8 @@ reelButton.addEventListener('keyup',e=>{
  e.preventDefault();setReelHeld(false);
 });
 reelButton.addEventListener('contextmenu',e=>e.preventDefault());
+$('river').addEventListener('contextmenu',e=>{if(fishingSession)e.preventDefault();});
+$('river').addEventListener('selectstart',e=>{if(fishingSession)e.preventDefault();});
 reelButton.addEventListener('blur',()=>{reelPointer=null;setReelHeld(false);});
 window.addEventListener('blur',()=>{reelPointer=null;setReelHeld(false);});
 document.addEventListener('visibilitychange',()=>{if(document.hidden){reelPointer=null;setReelHeld(false);}});
